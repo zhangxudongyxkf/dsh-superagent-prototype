@@ -1,0 +1,225 @@
+tests/prompts.spec.ts
+  s_ad061c5c501d1f::t_6ce28e88b3ffaf 119,121-122
+tests/fixtures/deployment.ts
+  s_ad061c5c501d1f::t_fdf6900ca5cc68 14-15,18
+  s_ad061c5c501d1f::t_09ae3fb17f6c96 3
+atomgit-api-v5-reference.md
+  s_e48165d9dbdd40::t_ed4828cd1383b9 1-734
+src/infra/gitcode-api.ts
+  s_ad061c5c501d1f::t_0015a6e22652b5 81-82,86,93,95
+  s_ad061c5c501d1f::t_cf1ca3f523fa32 78-80,83-84,88-89
+  s_ad061c5c501d1f::t_709902875657fa 1-8,11,27-77,85,87,90-92,94,96-130
+  s_ad061c5c501d1f::t_7ec90aeebd4d17 9-10
+  s_ad061c5c501d1f::t_3a32d8856a180c 12-26
+src/app/tools/executor.ts
+  s_ad061c5c501d1f::t_3b26a180d669ef 82
+src/sources/gitcode-channel.ts
+  s_ad061c5c501d1f::t_12103e1970f680 34
+  s_ad061c5c501d1f::t_6c118bf5fafc60 41
+  s_ad061c5c501d1f::t_8dd7766a948597 16-18
+  s_ad061c5c501d1f::t_b9bbae463bca34 1-15,19-33,35-40,42-44
+src/infra/environment.ts
+  s_ad061c5c501d1f::t_bb6569384c1ad9 100,102,104
+  s_ad061c5c501d1f::t_88e4baa71a7da1 138,141
+  s_ad061c5c501d1f::t_cd45a886d76ab8 116
+  s_ad061c5c501d1f::t_b83b8777c43524 112
+tsdown.config.ts
+  s_ad061c5c501d1f::t_44033a0c88c98a 10
+tests/tools.spec.ts
+  s_ad061c5c501d1f::t_6ce28e88b3ffaf 45
+src/sources/github-pull.ts
+  s_ad061c5c501d1f::t_e6f71798598da6 42
+  s_ad061c5c501d1f::t_1c3070b7777dde 25
+cordis.patch.yml
+  s_ad061c5c501d1f::t_8e290c068bed56 13-16
+src/app/setup.ts
+  s_ad061c5c501d1f::t_f10993cbe7731a 81
+  s_ad061c5c501d1f::t_7d9c458ad242a6 56
+  s_ad061c5c501d1f::t_2f0b4f5d8edd8d 82-83,90-96
+  s_ad061c5c501d1f::t_15a8fa81b631d3 97-100
+  s_ad061c5c501d1f::t_de4dbd24452a6a 28
+  s_ad061c5c501d1f::t_9b94d2fbb8420d 4
+  s_ad061c5c501d1f::t_22b9bca0a17d22 65-66
+src/deployment.ts
+  s_ad061c5c501d1f::t_0dda14d3c55a9f 34
+  s_ad061c5c501d1f::t_f1e085870c79cf 131-134,136,139-157
+  s_ad061c5c501d1f::t_31067604a7d2b3 52-56,58-59,66,71-72
+  s_ad061c5c501d1f::t_4854dab0f3f9f9 126-129
+  s_ad061c5c501d1f::t_9a60bb399e5511 10
+  s_ad061c5c501d1f::t_b5dd17cc8e8b73 62,64-65,69-70
+  s_ad061c5c501d1f::t_7ce5c3b67b6680 135,137-138
+  s_ad061c5c501d1f::t_dd1e3a88cad236 101-106,110-111
+  s_ad061c5c501d1f::t_6d56c2e404a816 130
+examples/profile.cordis.patch.yml
+  s_ad061c5c501d1f::t_ebbf13c9778797 13-16
+src/sources/github-channel.ts
+  s_ad061c5c501d1f::t_c380cb28c0329a 36
+  s_ad061c5c501d1f::t_b8bc40ffd3e785 20-21
+src/sources/gitcode-trigger.ts
+  s_ad061c5c501d1f::t_46f27c457ea69b 7-11,14
+  s_ad061c5c501d1f::t_5cb03b45914d53 12-13
+  s_ad061c5c501d1f::t_c2e985b6732888 51,57
+  s_ad061c5c501d1f::t_56f06521f5b091 1-6,15-50,52,55-56,58-63,65,68,70
+  s_ad061c5c501d1f::t_272aae73bbe323 53-54
+  s_ad061c5c501d1f::t_036c592fad3899 64,69
+  s_ad061c5c501d1f::t_78e4f4b514463f 66-67
+docs/006-deployment.md
+  s_ad061c5c501d1f::t_2e2c2b676d0c06 50-64
+  s_ad061c5c501d1f::t_e496c952eabc8e 163
+  s_ad061c5c501d1f::t_763c312cc514c9 9
+  s_ad061c5c501d1f::t_13e6d971003efe 249-250
+src/app/context.ts
+  s_ad061c5c501d1f::t_698fa6bc721082 14-15
+src/app/sessions.ts
+  s_ad061c5c501d1f::t_87fdec2f5fba5b 320
+src/setup.ts
+  s_ad061c5c501d1f::t_3acee67cf15d65 18-23
+  s_ad061c5c501d1f::t_eb9888c748a012 4
+  s_ad061c5c501d1f::t_353776b2e266ab 9
+tests/commands.spec.ts
+  s_ad061c5c501d1f::t_4f37186f48d2f7 15
+  s_ad061c5c501d1f::t_704ae8382cfb7c 11
+package.json
+  s_ad061c5c501d1f::t_baa5f5654c1662 19
+src/sources/github.ts
+  s_ad061c5c501d1f::t_8867f1c24ade78 102,106
+  s_ad061c5c501d1f::t_a86b6be8db957b 223,356,366,388
+  s_ad061c5c501d1f::t_9a3c9daccf9cf9 136-139
+src/app/http.ts
+  s_ad061c5c501d1f::t_a37b478968a748 50
+  s_ad061c5c501d1f::t_117d414a81835c 115
+  s_ad061c5c501d1f::t_a7632a1660a43e 160
+  s_ad061c5c501d1f::t_25b3772a5a2061 103
+  s_ad061c5c501d1f::t_d3cce53c906361 102
+skills/dsh-superagent-gitcode/SKILL.md
+  s_ad061c5c501d1f::t_ae31fb559113ac 1-14
+src/app/source-context.ts
+  s_ad061c5c501d1f::t_20e10b4a9f8c90 43
+  s_ad061c5c501d1f::t_a4c2c9b16090df 25-26
+src/app/skill-files.ts
+  s_ad061c5c501d1f::t_48be9a628e1356 24
+src/app/prompts.ts
+  s_ad061c5c501d1f::t_0107745910496d 149
+  s_ad061c5c501d1f::t_df8177b4cde76a 123
+  s_ad061c5c501d1f::t_4da2d9b70ffbcb 26
+  s_ad061c5c501d1f::t_f26993e5139e44 70-71
+src/app/views/sources.ts
+  s_ad061c5c501d1f::t_0789d174f14eca 31
+  s_ad061c5c501d1f::t_9d3217016407ef 29
+tests/deployment.spec.ts
+  s_ad061c5c501d1f::t_12f370b7bf1369 7-8
+  s_ad061c5c501d1f::t_078615013bfcb0 63-67,69
+  s_ad061c5c501d1f::t_c837525b183d28 105-108,111-140
+  s_ad061c5c501d1f::t_cb5d48354fe0b2 109-110
+src/sources/kind.ts
+  s_ad061c5c501d1f::t_397ae202841e6b 44
+tests/fixtures/panel-server.ts
+  s_ad061c5c501d1f::t_96b0aee4243538 251
+  s_ad061c5c501d1f::t_844ed6ed59a07a 255
+tests/bundle-patch.spec.ts
+  s_ad061c5c501d1f::t_fe08a6062d85b3 31-32
+docs/007-architecture.md
+  s_ad061c5c501d1f::t_9855ab9c7f2214 416
+  s_ad061c5c501d1f::t_15e5661697ac77 361
+  s_ad061c5c501d1f::t_d405ca9bcb25a7 371-374
+src/infra/commands.ts
+  s_ad061c5c501d1f::t_77df42b6558ca9 76
+  s_ad061c5c501d1f::t_830690250e791e 85
+  s_ad061c5c501d1f::t_4fd086a79ddfc0 6
+  s_ad061c5c501d1f::t_ed2920f0158d79 94-99
+src/kv.ts
+  s_ad061c5c501d1f::t_325857629897b8 52-53,55
+  s_ad061c5c501d1f::t_a404efac9ff199 54
+src/sources/gitcode.ts
+  s_ad061c5c501d1f::t_3cd1e70f8dcf47 170,184
+  s_ad061c5c501d1f::t_e0d88a7e72e78c 14,167,205-206
+  s_ad061c5c501d1f::t_bce88bbf979167 48-53
+  s_ad061c5c501d1f::t_5a094160cf3484 1-13,15-47,54-63,66-124,129-153,159-166,168-169,171,174-183,185-189,207-209
+  s_ad061c5c501d1f::t_ed132b62221885 154-157,172
+  s_ad061c5c501d1f::t_1cc469027332f2 125-128
+  s_ad061c5c501d1f::t_9d0bb2c789116c 158,173
+  s_ad061c5c501d1f::t_1c73b9a54f209d 190-198,200-201,203-204
+  s_ad061c5c501d1f::t_69468f54d55d50 199,202
+  s_ad061c5c501d1f::t_5f7df84d990fbe 64-65
+src/app/runtime.ts
+  s_ad061c5c501d1f::t_56512a7867613f 162-163
+  s_ad061c5c501d1f::t_2aceb8ca28bbf5 149-150
+  s_ad061c5c501d1f::t_2547178ac5fa78 230
+  s_ad061c5c501d1f::t_61c28e4720c91d 185-186
+  s_ad061c5c501d1f::t_ede68b03ffc7c9 189-190
+tests/environment.spec.ts
+  s_ad061c5c501d1f::t_0178fec45f37b2 89,113
+  s_ad061c5c501d1f::t_9160b66eedcb4a 41-50
+  s_ad061c5c501d1f::t_704ae8382cfb7c 11
+  s_ad061c5c501d1f::t_4f37186f48d2f7 29,54
+tests/model-surface.spec.ts
+  s_ad061c5c501d1f::t_6ce28e88b3ffaf 25,146
+tests/gitcode.spec.ts
+  s_ad061c5c501d1f::t_126d669730a6d0 81
+  s_ad061c5c501d1f::t_7f4bf0328b1061 165
+  s_ad061c5c501d1f::t_8c01f5a7cd1383 83,87
+  s_ad061c5c501d1f::t_2d0241cfc24adc 118
+  s_ad061c5c501d1f::t_26c4277e7f3869 122,166-167
+  s_ad061c5c501d1f::t_4570838d4478e3 183,187-189
+  s_ad061c5c501d1f::t_d62c11d17e3818 149-158
+  s_ad061c5c501d1f::t_dc0e6984a7b8e8 159-163,168
+  s_ad061c5c501d1f::t_b418d4b411c584 2-15,17-24,26-32,34-42,44-48,50-52,54-67,69-80,82,84-86,88-92,94-96,98-109,111,113,119-120,123,128,130,133-134,169-171,175-176,178-179,181-182,184-185,190,192-195,197-209,215-216,219,224,226-229
+  s_ad061c5c501d1f::t_ecc3c388ce8192 164
+  s_ad061c5c501d1f::t_898132639776d3 115-116
+  s_ad061c5c501d1f::t_1a0dabf9172dd5 1,16,25,33,43,68,97,110,112,114,117,121,124-127,129,131-132,172-174,177,180,186,191,196,210-214,217-218,220-223,225
+  s_ad061c5c501d1f::t_7fa8ad87d76851 93
+  s_ad061c5c501d1f::t_dbc98219942bbd 49,53
+  s_ad061c5c501d1f::t_1a22e68a225e29 135-148
+tests/gitcode-api.spec.ts
+  s_ad061c5c501d1f::t_bbb1ad4e4d74fc 58,61
+  s_ad061c5c501d1f::t_4022dc92f7ef68 68,77,109
+  s_ad061c5c501d1f::t_7c79db044bc11e 81-87
+  s_ad061c5c501d1f::t_ac7c619f6579a2 42-43
+  s_ad061c5c501d1f::t_bd81027f3859ed 1-41,44-57,59-60,62-67,69-76,78-80,88-108,110-116
+src/client/locales.ts
+  s_ad061c5c501d1f::t_472282ea2553fa 146
+  s_ad061c5c501d1f::t_104af2282f643e 749-754
+  s_ad061c5c501d1f::t_a446a707db856d 736
+  s_ad061c5c501d1f::t_808bb0fda3380a 34,37
+  s_ad061c5c501d1f::t_a98e292e085837 466
+src/sources/gitcode-read.ts
+  s_ad061c5c501d1f::t_5839f743aa5f0d 1-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.12",
+  "base_commit_sha": "b3a7328de0a00aaecd1d7d0206945a0c2e52997d",
+  "prompts": {},
+  "humans": {
+    "h_29927b9d70e3ed": {
+      "author": "soul_like <zhangxudong59@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_ad061c5c501d1f": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-f3fb141d-bc3a-430e-a5d8-d8afbe8ba26c",
+        "model": "volcengine/deepseek-v4.1-flash"
+      },
+      "human_author": "dsh setup agent <setup@local>",
+      "custom_attributes": {
+        "stats_models": {"volcengine/deepseek-v4.1-flash":{"additions":1273,"deletions":225}},
+        "stats_total_additions": 1273,
+        "stats_total_deletions": 225
+      }
+    },
+    "s_e48165d9dbdd40": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "6202b313-858f-4485-b29a-7ed3dda403e2",
+        "model": "volcengine/deepseek-v4.1-flash"
+      },
+      "human_author": "dsh setup agent <setup@local>",
+      "custom_attributes": {
+        "stats_models": {"volcengine/deepseek-v4.1-flash":{"additions":734}},
+        "stats_total_additions": 734
+      }
+    }
+  }
+}
