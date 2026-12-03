@@ -25,6 +25,7 @@ Both presets run with `danger-full-access` as the operator's OS user and read me
 - A repository on github.com; GitHub Enterprise Server is not supported. To create a checkout per Ticket, keep a local clone from which the prepare command can add worktrees. Install `git-lfs` if that repository uses Git LFS.
 - A model provider configured for DeepSeek Harness. dsh-superagent uses the profile's default model unless the Eval or Execution settings name another.
 - For Feishu: `lark-cli` (tested with 1.0.90) and a Feishu or Lark app with a bot
+- For AtomGit (GitCode): a repository and a personal access token. The token needs `read_projects` to read the repository and the scopes its writes need (issues, pull requests, notes); the account must be able to push.
 
 ## Accounts
 
@@ -67,6 +68,34 @@ Both presets run with `danger-full-access` as the operator's OS user and read me
    The host refuses a CLI that can act as a user. It reads the app id, Feishu/Lark brand and bot `open_id` from the bot configuration.
 
    Both configurations share the keychain entry for the app secret. To remove only the bot configuration, delete its directory; do not run `lark-cli config remove`, which would affect the shared secret.
+
+### AtomGit (GitCode) account (optional)
+
+`gitcode.com` now serves AtomGit, whose REST API is at `https://api.atomgit.com`. The Source reads it over HTTPS with a personal access token; it needs no CLI.
+
+1. In AtomGit, create a personal access token for the agent account. Grant `read_projects` and whatever its writes need: issues, pull requests and notes.
+2. Save it where dsh-superagent can read it, outside any Ticket directory, and keep the file private:
+
+   ```sh
+   install -m 600 /dev/stdin "$HOME/.dsh-superagent/atomgit-token" <<'EOF'
+   <the token>
+   EOF
+   ```
+
+3. Enable the Source plugin, then fill in the **GitCode** card under Settings › Sources: the repository as `owner/name`, and the token file's absolute path (empty means `<stateDir>/atomgit-token`). Saving verifies the token, the repository and push access, then restarts dsh-superagent.
+
+The token never enters the settings database or the execution environment: the Source reads the file itself, and only the resolved account holds the token in memory. Commit identity for workers is `<login>@users.noreply.atomgit.com`.
+
+Workers reach AtomGit through an `atomgit` command that dsh-superagent writes next to `gh` in `<stateDir>/worker-bin`, backed by `<stateDir>/atomgit-cli.mjs`. It answers git's credential protocol for `atomgit.com`, so `git push` works without a token in any URL, and it keeps every `atomgit api` path inside the configured repository. It needs no separate installation.
+
+A Ticket's `DSH_SUPERAGENT_FORGE` variable names the Source it came from (`github`, `atomgit` or `feishu`), so one prepare command can check out the right repository for each. For example:
+
+```sh
+case "$DSH_SUPERAGENT_FORGE" in
+  atomgit) git clone "https://atomgit.com/$DSH_SUPERAGENT_ATOMGIT_REPOSITORY.git" "$DSH_SUPERAGENT_DIR" ;;
+  *) git -C /srv/mirror worktree add "$DSH_SUPERAGENT_DIR" "origin/$DSH_SUPERAGENT_NAME" 2>/dev/null || git -C /srv/mirror worktree add "$DSH_SUPERAGENT_DIR" HEAD ;;
+esac
+```
 
 ## Install
 

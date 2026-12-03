@@ -249,7 +249,7 @@ Each model request binds the Session to the current prompt revision. The revisio
 | `src/app/tools/main.ts`, `src/app/tools/executor.ts` | Tool arguments of the main Session and the Executor Sessions into calls of the core classes, and their results into cards |
 | `src/app/http.ts`, `src/app/views/`, `src/app/api.ts` | HTTP requests into calls, and Store reads into the panel's views; `api.ts` types every route for the panel |
 | `src/app/resources.ts`, `src/app/links.ts`, `src/app/cards.ts` | Resource names into reads, source messages into links, records into compact cards for models |
-| `src/sources/github*.ts`, `src/sources/feishu*.ts`, `src/sources/poll.ts` | GitHub and Feishu payloads into Triggers and Thread facts, and messages into CLI calls |
+| `src/sources/github*.ts`, `src/sources/feishu*.ts`, `src/sources/atomgit*.ts`, `src/sources/poll.ts` | GitHub, Feishu and AtomGit payloads into Triggers and Thread facts, and messages into CLI calls |
 | `src/deployment.ts`, `src/setup.ts`, `src/infra/` | Setup probes and problems, CLI transport, the agent's process environment |
 
 ## Dependency rules
@@ -353,6 +353,8 @@ Some generic modules still refer directly to GitHub or Feishu:
 | `src/app/views/overview.ts` | The overview: Tickets that need a person, problems, the last day's flow and the Executor's load |
 | `src/executor/dsh.ts` | The DshExecutor, `WorkerSlots`, `ticketExecution`, `inputMessage` and `mandateInstructions` |
 | `src/executor/background.ts` | A worker's background work in DeepSeek Harness, the shell jobs its Session owns (`ctx.jobs`) and its subagents (`ctx.subagents`): `runningJobs`, `untilQuiet`, `killJobs`, `collectJobs`, `stopSubagents`, `stopBackground`, `until`, and `cancelled`, the workers whose turn a stop of their subagents cancelled |
+| `src/infra/atomgit.ts` | `Atomgit`, the AtomGit (GitCode) REST transport: `get`, `page` and `list` over bare arrays, `post`, `patch` and `delete`, the account it acts as, and `normalizeState`, because AtomGit answers `opened` on creation and `open` on reads |
+| `src/infra/atomgit-cli.ts` | The text of the `atomgit` CLI workers run: the git credential protocol for pushes, repository-scoped `api`, and `mr-open`/`mr-view` for merge requests |
 | `src/infra/commands.ts` | `Commands`, the CLI transport: `run`; `api` and `pages`, limited to the configured repository and validated; `lark` as the bot; `git`. `CliError` carries the code a command's output reports, such as a GitHub HTTP status, and a command that prints nothing fails with how it ended, never with its arguments; `validItems` skips and counts the malformed items of a list |
 | `src/infra/environment.ts` | The agent's process environment: command shims, the git configuration and credential helper, `runAsWorker`, and the checks of the environment and of a Ticket's directory |
 | `src/infra/paths.ts` | The package's root, where packaged files are |
@@ -372,6 +374,13 @@ Some generic modules still refer directly to GitHub or Feishu:
 | `src/sources/feishu-loops.ts` | The Feishu loops: the event consumer, history recovery, chat names and polling of subscribed topics |
 | `src/sources/feishu-channel.ts` | The Feishu Channel: topic replies, `sent` or `gone` |
 | `src/sources/feishu-read.ts` | The `feishu/` reads of a Trigger's message, its root, parent and topic, and `feishuThreadContext`, which gives them to assessments with their images |
+| `src/sources/atomgit.ts` | The AtomGit (GitCode) kind and plugin entry, exported as `./atomgit-watch`: a poll round of new Issues, the comment stream, merge requests, the merge requests open tickets follow, and subscribed Threads |
+| `src/sources/atomgit-trigger.ts` | AtomGit Issues, comments and merge requests as Triggers, with Thread ids that carry `issue:` or `mr:` because the two number sequences are independent, and AtomGit addresses |
+| `src/sources/atomgit-pull.ts` | The AtomGit merge-request rules: which ones a Ticket follows (`claimAtomgitPull`, `observeAtomgitPull`), the closes it reports to the Engine, and `atomgitPullEndNotices` |
+| `src/sources/atomgit-channel.ts` | The AtomGit Channel: Issue comments and merge-request discussion replies, `sent` or `gone`, and the marker that keeps a retry from posting twice |
+| `src/sources/atomgit-read.ts` | The `atomgit/` reads of an Issue's or merge request's conversation by page, of one review discussion, and of a merge request's workflow runs as CI; `atomgitThreadContext` |
+| `src/sources/ci.ts` | CI snapshots and their summaries, counts and thread facts, shared by GitHub's check runs and AtomGit's workflow runs |
+| `src/sources/forge.ts` | `Forge`, the code-hosting side of a Ticket its worker reports on: the account, and the merge-request rules that bind and observe it |
 | `src/sources/admission-context.ts` | The bounded window an assessment starts from: the first pages of a Trigger's Thread, read through its kind, and the messages around the Trigger |
 | `src/sources/feishu-image.ts` | Reads a Feishu message's image as an attachment for the assessing Session |
 | `src/client/index.tsx` | The client plugin entry: the sidebar entry, the main panel and the page in DeepSeek Harness's Plugin Manager |
@@ -408,6 +417,7 @@ Some generic modules still refer directly to GitHub or Feishu:
 | `tests/policy.spec.ts` | Source scope, the gate, the admission table, Mandate revalidation, the Policy version, settings migrations and assessment outcomes |
 | `tests/registry.spec.ts` | `SourceRegistry`: instances, validation, Policy parts, Channels and Thread context |
 | `tests/sources.spec.ts` | The Feishu and GitHub Sources on a `SourceContext`: translation, polls and read positions, the pull request rules, health |
+| `tests/atomgit.spec.ts` | The AtomGit Source: translation and kind-scoped Threads, its poll round and cursors, the idempotent Channel, the `atomgit/` conversation and discussion reads, workflow runs as CI, registration health and the admission rows |
 | `tests/commands.spec.ts` | CLI calls as the deployment's accounts, the Channels' answers, and repository-scoped GitHub calls |
 | `tests/feishu-read.spec.ts`, `tests/github-read.spec.ts` | Feishu and GitHub reads |
 | `tests/admission-context.spec.ts`, `tests/feishu-image.spec.ts` | The Thread window of assessments, and Feishu image reads |

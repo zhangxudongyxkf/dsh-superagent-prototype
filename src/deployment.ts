@@ -1,11 +1,12 @@
 /** Plugin configuration and startup verification for repository access and agent CLI identities. */
 import { LIMITS } from './limits.ts'
-import { accessSync, constants, statSync } from 'node:fs'
+import { accessSync, constants, readFileSync, statSync } from 'node:fs'
 import { delimiter, isAbsolute, join } from 'node:path'
 import type { Volatile } from '@deepseek-ai/cordis'
 import s from '@deepseek-ai/schemastery'
 import { z } from 'zod'
 import type { SubprocessRuntime } from '@deepseek-ai/dsh-subprocess'
+import { ATOMGIT_API } from './infra/atomgit.ts'
 import { runAsWorker, sameDirectory, withoutDirectory, workerBin } from './infra/environment.ts'
 import { SetupError } from './setup.ts'
 
@@ -47,13 +48,25 @@ export const GithubAccountsSchema = z.object({
   cli: z.string().trim().default(''),
 })
 export const FeishuBotSchema = z.object({ cli: z.string().trim().default('') })
+/**
+ * The AtomGit (GitCode) account: the repository the Source watches and the file holding its personal access token.
+ * The token is never part of the execution environment; only the account resolved here holds it.
+ */
+export const AtomgitSourceSchema = z.object({
+  repository: z.string().trim().regex(/^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)?$/, 'owner/name').default(''),
+  tokenFile: z.string().trim().default(''),
+})
+/** Resolved AtomGit account; `email` is the commit identity workers use, and `tokenFile` is where the `atomgit` shim reads the token. */
+export interface AtomgitAccount { repository: string; login: string; email: string; token: string; tokenFile: string; branch: string }
 /** Source configuration keys that affect deployment setup and trigger a restart when changed. */
-export const SETUP_FIELDS: Readonly<Record<string, readonly string[]>> = { github: Object.keys(GithubAccountsSchema.shape), feishu: Object.keys(FeishuBotSchema.shape) }
+export const SETUP_FIELDS: Readonly<Record<string, readonly string[]>> = { github: Object.keys(GithubAccountsSchema.shape), feishu: Object.keys(FeishuBotSchema.shape),
+  atomgit: Object.keys(AtomgitSourceSchema.shape) }
 
 export interface Deployment extends Machine {
   repository: string
   github: { cli: string; login: string; noreply: string }
   feishu?: FeishuBot
+  atomgit?: AtomgitAccount
 }
 export interface FeishuBot { cli: string; appId: string; brand: 'feishu' | 'lark'; botId: string; name: string }
 
@@ -103,6 +116,49 @@ export async function resolveDeployment(machine: Machine, github: unknown, probe
   const repository = access.name
   if (access.push !== true) throw new SetupError('repositoryReadOnly', { account: agent.login, repository })
   return { ...machine, repository, github: { cli, login: agent.login, noreply: `${agent.id}+${agent.login}@users.noreply.github.com` } }
+}
+
+const AtomgitUser = z.object({ login: z.string().regex(/^[A-Za-z0-9_.-]+$/), id: z.union([z.string(), z.number()]) })
+const AtomgitRepository = z.object({ full_name: z.string().regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/), default_branch: z.string().optional(), private: z.boolean().optional() })
+const AtomgitPermission = z.object({ role_info: z.looseObject({ access_level: z.number().nullish(), name: z.string().nullish() }).nullish() })
+/** AtomGit's access level for a reporter, the lowest role that may push. */
+const ATOMGIT_PUSH_LEVEL = 30
+/**
+ * Verify the AtomGit personal access token and the repository it may act on.
+ * The token is read from `tokenFile` (an absolute path, or `<stateDir>/atomgit-token` by default) and never enters the
+ * settings store or the execution environment. A Source with no repository configured resolves to `undefined`.
+ * @throws SetupError naming what the operator must fix; the caller leaves the other Sources running.
+ */
+export async function resolveAtomgit(machine: Machine, config: unknown, signal: AbortSignal): Promise<AtomgitAccount | undefined> {
+  const { repository: remote, tokenFile } = AtomgitSourceSchema.parse(config ?? {})
+  if (!remote) return undefined
+  const file = tokenFile || join(machine.stateDir, 'atomgit-token')
+  let token = ''
+  try { token = readFileSync(file, 'utf8').trim() } catch { /* A missing or unreadable file is reported below. */ }
+  if (!token) throw new SetupError('atomgitTokenMissing', { file })
+  const call = async (path: string): Promise<string> => {
+    let response: Response
+    try {
+      response = await fetch(`${ATOMGIT_API}${path}`, { headers: { authorization: `Bearer ${token}`, accept: 'application/json' },
+        signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]) })
+    } catch (error) { throw new SetupError('atomgitUnreachable', { output: reason(error) }) }
+    const text = await response.text()
+    if (response.status === 401) throw new SetupError('atomgitUnauthorized', { repository: remote })
+    if (response.status === 403 || response.status === 404) throw new SetupError('atomgitRepositoryUnreadable', { repository: remote })
+    if (!response.ok) throw new SetupError('atomgitUnreachable', { output: `${response.status}: ${text.slice(0, 200)}` })
+    return text
+  }
+  const agent = parsed(AtomgitUser, await call('/api/v5/user'))
+  if (!agent) throw new SetupError('atomgitNoAccount')
+  const repository = parsed(AtomgitRepository, await call(`/api/v5/repos/${remote}`))
+  if (!repository) throw new SetupError('atomgitRepositoryUnreported', { repository: remote })
+  // A permission read that is unavailable is not treated as read-only, because the write paths report push failures anyway.
+  const permission = parsed(AtomgitPermission, await call(`/api/v5/repos/${remote}/collaborators/self-permission`).catch(() => '{}'))
+  const level = permission?.role_info?.access_level
+  if (typeof level === 'number' && level < ATOMGIT_PUSH_LEVEL) {
+    throw new SetupError('atomgitReadOnly', { account: agent.login, repository: repository.full_name })
+  }
+  return { repository: repository.full_name, login: agent.login, email: `${agent.login}@users.noreply.atomgit.com`, token, tokenFile: file, branch: repository.default_branch ?? 'master' }
 }
 
 const AuthStatus = z.object({ appId: z.string().regex(/^cli_[A-Za-z0-9]+$/), brand: z.enum(['feishu', 'lark']).default('feishu'), identities: z.object({ bot: z.object({ status: z.string() }) }) })

@@ -33,7 +33,10 @@ import { registerHttp, type HttpHost } from './http.ts'
 import type { LinkTarget } from './views/records.ts'
 import { candidateCard, repliedTo, sourceLink, type LinkHost } from './links.ts'
 import { eventNotice, followupNotice } from './notices.ts'
-import { pullEndNotices } from '../sources/github-pull.ts'
+import { claimPull, pullEndNotices, readPull, type Pull } from '../sources/github-pull.ts'
+import { atomgitPullEndNotices, claimAtomgitPull, readAtomgitPull, type AtomgitPullView } from '../sources/atomgit-pull.ts'
+import type { Forge } from '../sources/forge.ts'
+import type { AtomgitConfig } from '../sources/atomgit.ts'
 import { HealthBoard } from '../infra/health.ts'
 import { Outbox } from './outbox.ts'
 import { Passes } from './passes.ts'
@@ -100,7 +103,7 @@ export class Runtime extends Service implements SourceHost {
       const deployed = () => setup.configured()
         ? environmentOf({ deployment: setup.deployment, sources: this.sources, settings: store.settings() }) : undefined
       const feishu = () => setup.configured() && !!setup.deployment.feishu
-      const prompts = this.prompts = new Prompts(store, () => machine.promptMaxChars.get(), deployed, feishu)
+      const prompts = this.prompts = new Prompts(store, () => machine.promptMaxChars.get(), deployed, feishu, () => setup.configured() && !!setup.deployment.atomgit)
       const masterId = this.masterId = store.get(KV.runtime.masterId) ?? `orchestrator-${key(machine.stateDir)}`
       store.set(KV.runtime.masterId, masterId)
       const commands = this.commands = new Commands(() => setup.deployment, setup.commandEnvironment, this.lifetime)
@@ -148,7 +151,10 @@ export class Runtime extends Service implements SourceHost {
           const ended = event.type === 'ticket.ended' ? store.tickets.get(event.data.ticketId) : undefined
           if (ended && setup.configured()) {
             const request = store.triggers.get(ended.origin.triggerId)?.text ?? ''
-            for (const message of pullEndNotices(ended, request, setup.deployment.repository)) outbox.send(message)
+            // The notice names the merge request of the forge the ticket came from.
+            const atomgit = store.triggers.get(ended.origin.triggerId)?.source === 'atomgit' ? setup.deployment.atomgit : undefined
+            const notices = atomgit ? atomgitPullEndNotices(ended, request, atomgit.repository) : pullEndNotices(ended, request, setup.deployment.repository)
+            for (const message of notices) outbox.send(message)
           }
         } })
       // Update the `evals` health entry on every pass if an evaluation failed as unavailable within the last hour.
@@ -158,9 +164,11 @@ export class Runtime extends Service implements SourceHost {
         health: this.runtimeHealth, lifetime: this.lifetime, configured: () => setup.configured(), closing: () => this.closing() })
       this.sourceDeps = { store, engine, outbox, commands, sources, get ready() { return runtime.ready },
         get deployment() { return setup.deployment }, configured: () => setup.configured(),
-        get setupProblem() { return setup.problem }, get feishuProblem() { return setup.feishuProblem }, receive: trigger => passes.receive(trigger) }
+        get setupProblem() { return setup.problem }, get feishuProblem() { return setup.feishuProblem },
+        get atomgitProblem() { return setup.atomgitProblem }, receive: trigger => passes.receive(trigger) }
       this.toolHost = { context: ctx, engine, store, prompts, sessions, settings: this.settings, assessor, resources,
-        get github() { return runtime.context({ kind: 'github', health: ['github'] }) },
+        sourceOf: (ticket: Ticket) => store.triggers.get(ticket.origin.triggerId)?.source ?? 'github',
+        forge: (source: string) => runtime.forge(source),
         requestPass: () => { passes.request() }, sendReplies: () => outbox.sent(),
         quietly: run => { this.quiet++; try { return run() } finally { this.quiet-- } } }
       this.ready = this.initialize()
@@ -180,9 +188,12 @@ export class Runtime extends Service implements SourceHost {
   get setupProblem(): SetupProblem | undefined { return this.setup.problem }
   /** Why the Feishu bot is unavailable even though the Feishu Source configures a CLI. */
   get feishuProblem(): SetupProblem | undefined { return this.setup.feishuProblem }
+  /** Why the AtomGit token is unusable even though the AtomGit Source configures a repository. */
+  get atomgitProblem(): SetupProblem | undefined { return this.setup.atomgitProblem }
   links(): LinkTarget {
     const resolved = this.setup.configured() ? this.setup.deployment : undefined
-    const links = resolved ? { repository: resolved.repository, ...(resolved.feishu ? { feishu: resolved.feishu } : {}) } : {}
+    const links = resolved ? { repository: resolved.repository, ...(resolved.feishu ? { feishu: resolved.feishu } : {}),
+      ...(resolved.atomgit ? { atomgit: resolved.atomgit } : {}) } : {}
     return channel => this.sources.link(channel, links)
   }
   ticketEnvironment(ticket: Ticket): Variable[] {
@@ -190,6 +201,21 @@ export class Runtime extends Service implements SourceHost {
     const { setup: { deployment }, sources } = this
     return ticketEnvironment({ deployment, sources, settings: this.store.settings(), ticket, ...trigger ? { trigger } : {} })
   }
+  /** The forge a Ticket's work happens on, by the Source kind its origin Trigger names; undefined while setup waits. */
+  forge(source: string): Forge | undefined {
+    if (!this.setup.configured()) return undefined
+    const context = (kind: string) => this.context({ kind, health: [kind] })
+    const atomgit = this.setup.deployment.atomgit
+    if (source === 'atomgit') {
+      if (!atomgit) return undefined
+      return { source, login: atomgit.login, readPull: (number, signal) => readAtomgitPull(context('atomgit'), number, signal),
+        claimPull: (ticketId, pull) => claimAtomgitPull(context('atomgit'), ticketId, pull as AtomgitPullView) }
+    }
+    const { github } = this.setup.deployment
+    return { source: 'github', login: github.login, readPull: (number, signal) => readPull(context('github'), number, signal),
+      claimPull: (ticketId, pull) => claimPull(context('github'), ticketId, pull as Pull) }
+  }
+
   checkSetup(): void { this.setup.check() }
   receive(trigger: Trigger): ReceiveResult { return this.passes.receive(trigger) }
   idle(): Promise<void> { return this.passes.idle() }
@@ -222,6 +248,7 @@ export class Runtime extends Service implements SourceHost {
     return { store, sources, prompts, sessions, settings, engine, executor, health, machine, masterId, ready, sourceLinks,
       get deployment() { return setup.deployment },
       get setupProblem() { return setup.problem }, get feishuProblem() { return setup.feishuProblem },
+      get atomgitProblem() { return setup.atomgitProblem },
       configured: () => setup.configured(), links: () => runtime.links(), ticketEnvironment: ticket => runtime.ticketEnvironment(ticket),
       checkSetup: () => { setup.check() }, requestPass: () => { passes.request() }, models: () => this.ctx.sessionController.modelCatalog() }
   }

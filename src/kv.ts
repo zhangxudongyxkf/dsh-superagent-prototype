@@ -55,4 +55,12 @@ export const KV = {
   feishu: { chats: record<Record<string, boolean>>('feishu-chats'), history: family<string, [chat: string]>('feishu-history:'),
     topics: family<Record<string, string>, [chat: string]>('feishu-history-threads:'),
     seen: family<string[], [thread: string]>('thread-seen:'), initialized: family<boolean, [thread: string]>('thread-initialized:') },
+  /**
+   * AtomGit Source: cursors of the repository-wide Issue, comment and merge-request streams, and the comment checkpoint
+   * of one polled Thread, named `<issue|mr>:<number>` because the two number sequences are independent.
+   */
+  atomgit: { issues: record<string>('atomgit-issues-since'), comments: record<string>('atomgit-comments-since'),
+    pulls: record<string>('atomgit-pulls-since'), cursor: family<string, [thread: string]>('atomgit-cursor:'),
+    ci: family<{ fingerprint: string; revision: number }, [number: number]>('atomgit-ci:'),
+    branchCi: record<{ branch?: string; fingerprint?: string; revision: number }>('atomgit-branch-ci') },
 }

@@ -9,15 +9,18 @@ import { delimiter, join, resolve } from 'node:path'
 import type { SubprocessOutputReader, SubprocessRuntime } from '@deepseek-ai/dsh-subprocess'
 import type { Deployment } from '../deployment.ts'
 import { SetupError } from '../setup.ts'
+import { atomgitCli } from './atomgit-cli.ts'
 import { CliError } from './commands.ts'
 
 const MARKER = '# Written by dsh-superagent on every start; edits are lost.'
 /** Markers of files written under the project's earlier names (`dsh-tag`, `dsh-go`, `dsh-freelancer`), which `dsh-superagent` owns and replaces too. */
 const LEGACY_MARKERS = ['dsh-tag', 'dsh-go', 'dsh-freelancer'].map(name => `# Written by ${name} on every start; edits are lost.`)
 /** Commands workers need, which `blockedCommands` cannot block: the shims and git. */
-export const WORKER_COMMANDS: readonly string[] = ['gh', 'git', 'lark-cli']
+export const WORKER_COMMANDS: readonly string[] = ['gh', 'git', 'lark-cli', 'atomgit']
 export const workerBin = (stateDir: string): string => join(stateDir, 'worker-bin')
 export const workerGitConfig = (stateDir: string): string => join(stateDir, 'worker-gitconfig')
+/** The script the `atomgit` shim runs; it holds no credential, only the path of the file that does. */
+export const workerAtomgitCli = (stateDir: string): string => join(stateDir, 'atomgit-cli.mjs')
 const shellQuote = (value: string): string => `'${value.replaceAll("'", "'\\''")}'`
 const gitQuote = (value: string): string => `"${value.replace(/[\\"]/g, char => `\\${char}`)}"`
 export const credentialHelper = (cli: string): string => `!${shellQuote(cli)} auth git-credential`
@@ -44,7 +47,7 @@ export const GIT_LOCATION: readonly string[] = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT
  */
 export function agentVariables(stateDir: string): Record<string, string | undefined> {
   return {
-    GH_TOKEN: undefined, GITHUB_TOKEN: undefined,
+    GH_TOKEN: undefined, GITHUB_TOKEN: undefined, ATOMGIT_TOKEN: undefined, GITCODE_TOKEN: undefined,
     // A worker's git finds the repository from its directory, never from the host's environment.
     ...Object.fromEntries(GIT_LOCATION.map(name => [name, undefined])),
     GIT_CONFIG_GLOBAL: workerGitConfig(stateDir), GIT_CONFIG_NOSYSTEM: '1',
@@ -60,8 +63,10 @@ export function agentVariables(stateDir: string): Record<string, string | undefi
 /** True when a regular file starts with the dsh-superagent marker in its first two lines; a symbolic link, directory, or other non-regular file never counts as written by dsh-superagent. */
 async function written(file: string): Promise<boolean> {
   if (!(await lstat(file)).isFile()) return false
-  const head = (await readFile(file, 'utf8')).split('\n', 2)
-  return [MARKER, ...LEGACY_MARKERS].some(marker => head.includes(marker))
+  // The marker is a shell comment in a shim and a JavaScript comment in the AtomGit CLI, so its prefix is ignored.
+  const marker = (line: string): string => line.replace(/^(?:#|\/\/)\s*/, '')
+  const head = (await readFile(file, 'utf8')).split('\n', 2).map(marker)
+  return [MARKER, ...LEGACY_MARKERS].map(marker).some(known => head.includes(known))
 }
 async function own(file: string, text: string, mode = 0o644): Promise<void> {
   let foreign = false
@@ -76,8 +81,8 @@ async function own(file: string, text: string, mode = 0o644): Promise<void> {
  * Atomically writes worker CLI shims and the isolated git configuration file into the state directory, refusing to overwrite foreign files.
  * Each shim strips the shim directory from PATH before exec so wrapper scripts resolving `gh` or `lark-cli` by name reach the real binary.
  */
-export async function writeEnvironment(deployment: Pick<Deployment, 'stateDir' | 'repository' | 'github' | 'feishu'>, blockedCommands: readonly string[]): Promise<void> {
-  const { stateDir, repository, github, feishu } = deployment
+export async function writeEnvironment(deployment: Pick<Deployment, 'stateDir' | 'repository' | 'github' | 'feishu' | 'atomgit'>, blockedCommands: readonly string[]): Promise<void> {
+  const { stateDir, repository, github, feishu, atomgit } = deployment
   const dir = workerBin(stateDir)
   await mkdir(dir, { recursive: true })
   const before = await readdir(dir)
@@ -99,6 +104,16 @@ export async function writeEnvironment(deployment: Pick<Deployment, 'stateDir' |
   const fail = (message: string): string => `echo ${shellQuote(message)} >&2\nexit 1`
   await shim('gh', run(github.cli))
   await shim('lark-cli', feishu ? run(feishu.cli) : fail('lark-cli is unavailable: this installation has no Feishu bot.'))
+  // AtomGit has no official CLI for issues or merge requests, so the shim runs a script this installation owns.
+  const atomgitScript = workerAtomgitCli(stateDir)
+  if (atomgit) {
+    await own(atomgitScript, atomgitCli({ login: atomgit.login, repository: atomgit.repository, tokenFile: atomgit.tokenFile }), 0o600)
+    await shim('atomgit', `${withoutShims}\nexec ${shellQuote(process.execPath)} ${shellQuote(atomgitScript)} "$@"`)
+  } else {
+    // Only a script this installation wrote is removed; anything else is left where a person put it.
+    await written(atomgitScript).then(owned => owned ? unlink(atomgitScript) : undefined, () => undefined)
+    await shim('atomgit', fail('atomgit is unavailable: this installation has no AtomGit token.'))
+  }
   for (const name of new Set(blockedCommands.filter(name => !WORKER_COMMANDS.includes(name)))) {
     await shim(name, fail(`${name} is blocked in this installation; use gh, which acts as ${github.login}.`))
   }
@@ -110,6 +125,9 @@ export async function writeEnvironment(deployment: Pick<Deployment, 'stateDir' |
     '[credential]', '\thelper =',
     '[credential "https://github.com"]', `\thelper = ${gitQuote(credentialHelper(github.cli))}`,
     '[url "https://github.com/"]', '\tinsteadOf = git@github.com:', '\tinsteadOf = ssh://git@github.com/',
+    // An AtomGit ticket pushes to atomgit.com with the same token the Source reads through its CLI.
+    ...atomgit ? ['[credential "https://atomgit.com"]', `\thelper = ${gitQuote(credentialHelper(join(dir, 'atomgit')))}`,
+      '[url "https://atomgit.com/"]', '\tinsteadOf = git@atomgit.com:', '\tinsteadOf = ssh://git@atomgit.com/'] : [],
     // Include Git LFS filters because the operator's global gitconfig (which usually holds them) is ignored.
     '[filter "lfs"]', '\tclean = git-lfs clean -- %f', '\tsmudge = git-lfs smudge -- %f', '\tprocess = git-lfs filter-process', '\trequired = true',
   ].join('\n') + '\n')
@@ -134,12 +152,17 @@ export async function runAsWorker(subprocess: SubprocessRuntime, argv: string[],
   throw new CliError(read(handle.collected.stderr).trim() || `${argv.join(' ')} ${ended}`, undefined, exitCode ?? undefined)
 }
 
-/** Verifies that worker git invocations resolve the deployment's GitHub credential helper. */
-export async function verifyEnvironment(deployment: Pick<Deployment, 'github' | 'stateDir'>, subprocess: SubprocessRuntime, signal: AbortSignal): Promise<void> {
-  const { github, stateDir } = deployment
+/** Verifies that worker git invocations resolve the deployment's credential helper for every configured forge. */
+export async function verifyEnvironment(deployment: Pick<Deployment, 'github' | 'stateDir' | 'atomgit'>, subprocess: SubprocessRuntime, signal: AbortSignal): Promise<void> {
+  const { github, stateDir, atomgit } = deployment
   // `-z` separates fields with NUL and never quotes paths.
-  const helpers = (await runAsWorker(subprocess, ['git', 'config', '-z', '--show-origin', '--get-all', 'credential.https://github.com.helper'], stateDir, AbortSignal.any([signal, AbortSignal.timeout(60_000)])).catch(() => '')).split('\0')
-  if (helpers.join('\0') !== [`file:${workerGitConfig(stateDir)}`, credentialHelper(github.cli), ''].join('\0')) throw new SetupError('gitTooOld')
+  const helperOf = async (host: string): Promise<string> => (await runAsWorker(subprocess,
+    ['git', 'config', '-z', '--show-origin', '--get-all', `credential.https://${host}.helper`], stateDir,
+    AbortSignal.any([signal, AbortSignal.timeout(60_000)])).catch(() => '')).split('\0').join('\0')
+  const expected = (cli: string): string => [`file:${workerGitConfig(stateDir)}`, credentialHelper(cli), ''].join('\0')
+  if (await helperOf('github.com') !== expected(github.cli)) throw new SetupError('gitTooOld')
+  // An AtomGit ticket pushes over the same credential protocol, through the shim this installation wrote.
+  if (atomgit && await helperOf('atomgit.com') !== expected(join(workerBin(stateDir), 'atomgit'))) throw new SetupError('gitTooOld')
 }
 
 /**

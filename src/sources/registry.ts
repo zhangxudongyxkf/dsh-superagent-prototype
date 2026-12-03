@@ -1,4 +1,5 @@
 /** Registry of installed Source kinds, their configured instances, and the Engine's SourceScope implementation. */
+import { z } from 'zod'
 import type { ChannelRef, OutboundMessage, ScopeResult, SourceScope, Trigger } from '../core/index.ts'
 import type { Commands } from '../infra/commands.ts'
 import { HealthBoard, type HealthEntry } from '../infra/health.ts'
@@ -130,9 +131,19 @@ export class SourceRegistry implements SourceScope {
     if (!instance.enabled) return { listened: false, reason: 'source_disabled' }
     return kind.scope ? kind.scope({ meta: input.meta }, instance.config) : { listened: true, observed: false }
   }
-  /** Falls back to schema defaults and disables the instance when stored configuration fails validation. */
+  /**
+   * Falls back to schema defaults and disables the instance when stored configuration fails validation.
+   * A key a newer version no longer declares is dropped and the rest read again, so removing a field from a kind
+   * cannot silently take a working Source offline.
+   */
   private resolve(kind: SourceKind, stored: { enabled: boolean; config: Record<string, unknown> } | undefined): SourceInstance {
-    const parsed = kind.schema.safeParse(stored?.config ?? {})
+    const input = stored?.config ?? {}
+    let parsed = kind.schema.safeParse(input)
+    if (!parsed.success) {
+      // Every kind's schema is an object schema, whose declared keys are its `shape`.
+      const shape = (kind.schema as unknown as { shape?: Record<string, z.ZodType> }).shape
+      if (shape) parsed = kind.schema.safeParse(Object.fromEntries(Object.entries(input).filter(([name]) => name in shape)))
+    }
     return { id: kind.kind, kind: kind.kind, enabled: parsed.success && (stored?.enabled ?? true), config: parsed.success ? parsed.data : kind.schema.parse({}) }
   }
 }
