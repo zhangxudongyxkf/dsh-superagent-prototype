@@ -1,0 +1,218 @@
+src/sources/ci.ts
+  s_89ae048ac082cc::t_5a7bb9d0c03d08 1-39
+tests/runtime.spec.ts
+  s_89ae048ac082cc::t_d27d08d3d0981d 975,980,1007,1009
+src/app/resources.ts
+  s_89ae048ac082cc::t_dcfed31021e9d3 56
+  s_89ae048ac082cc::t_64ba150ec4a1df 212
+  s_89ae048ac082cc::t_c40cf7d525c353 6
+src/kv.ts
+  s_89ae048ac082cc::t_0b4b9dc47ebda8 63-65
+  s_89ae048ac082cc::t_ffa8cbd39527d3 58-62
+src/infra/atomgit.ts
+  s_89ae048ac082cc::t_1a55326d544d9c 1-6,8-127
+  s_89ae048ac082cc::t_541214e6cbf3bb 7
+src/app/skill-files.ts
+  s_89ae048ac082cc::t_a9090c9237de41 24
+package.json
+  s_89ae048ac082cc::t_74feb1d5b06ce1 7
+  s_89ae048ac082cc::t_45b9e395201d84 19
+src/sources/github-read.ts
+  s_89ae048ac082cc::t_c4d3949ab0000a 7
+  s_89ae048ac082cc::t_07e4d522af498c 8-9
+src/app/runtime.ts
+  s_89ae048ac082cc::t_336e47c6e75a7e 36-38,205-217
+  s_89ae048ac082cc::t_eda6a239c6f5e4 267
+  s_89ae048ac082cc::t_9098f8f5701fe2 155-158
+  s_89ae048ac082cc::t_a373eb14c8bc64 107,171-172
+  s_89ae048ac082cc::t_af844821dcba2b 13,39-40,218-234
+  s_89ae048ac082cc::t_90581a343ebbb1 196-197
+  s_89ae048ac082cc::t_6bcd5d1c7c3d14 192-193
+  s_89ae048ac082cc::t_49a8332e0029a7 168-169
+  s_89ae048ac082cc::t_17b9c43327a02c 269
+src/deployment.ts
+  s_89ae048ac082cc::t_c5d5e2113f4281 51-57,59,63-64,70
+  s_89ae048ac082cc::t_50dbe9fcd3eb81 60
+  s_89ae048ac082cc::t_cc5dc7f15e2042 3,9
+  s_89ae048ac082cc::t_004281d4fec6eb 58
+  s_89ae048ac082cc::t_0b4b9dc47ebda8 61
+  s_89ae048ac082cc::t_b40d25c5dd10a3 122-161,163-164
+  s_89ae048ac082cc::t_d2e21026c9eabd 162
+src/app/tools/executor.ts
+  s_89ae048ac082cc::t_5d8606c48067e7 5
+  s_89ae048ac082cc::t_08a92e1327e311 17-20,26,84,90,93
+tests/fixtures/panel-server.ts
+  s_89ae048ac082cc::t_95f62ca75ede2e 251,253
+src/setup.ts
+  s_89ae048ac082cc::t_436a8c3d9ea325 4
+  s_89ae048ac082cc::t_ddd287de81fc0a 22-28
+src/sources/atomgit-webhook.ts
+  s_89ae048ac082cc::t_1007c474da3a17 1-67
+src/sources/forge.ts
+  s_89ae048ac082cc::t_b07485bcdfbce5 1-13
+src/app/views/sources.ts
+  s_89ae048ac082cc::t_a6ebabdbbc1f61 29-30,32
+src/sources/atomgit-trigger.ts
+  s_89ae048ac082cc::t_75623159322d63 98
+  h_29927b9d70e3ed 6,11-15,21-22,79-84,87-88
+  s_89ae048ac082cc::t_1afa122733f647 64
+  s_89ae048ac082cc::t_fd7c226b4be4bd 71
+  s_89ae048ac082cc::t_5688fbd211c83f 17
+  s_89ae048ac082cc::t_b7d591cb627569 108-122
+  s_89ae048ac082cc::t_34d2e7b2f10f46 25,34,39
+  s_89ae048ac082cc::t_f4ae197dd55139 1-5,7-10,16,18-19,23-24,26-33,35-38,40-56,58-63,66,68-70,72-78,85,89-92,94-97,99-107
+  s_89ae048ac082cc::t_d1ea5ee93ea6c1 20,57,65,67,86,93
+src/app/context.ts
+  s_89ae048ac082cc::t_0a30470b710153 14
+docs/007-architecture.md
+  s_89ae048ac082cc::t_50113d9bfd11b1 252
+  s_89ae048ac082cc::t_63f290fe591b0e 356
+  s_89ae048ac082cc::t_e791a575ef1f11 378,380
+  s_89ae048ac082cc::t_be90e51f6c2a39 382,421
+  s_89ae048ac082cc::t_16d60c75288ec3 379,384
+  s_89ae048ac082cc::t_bb0f7a9fd676df 357
+  s_89ae048ac082cc::t_2bbd1d9bce7300 377
+  s_89ae048ac082cc::t_7dde718d188fbf 381,383
+src/sources/atomgit-read.ts
+  s_89ae048ac082cc::t_e4c48e503fe979 5
+  s_89ae048ac082cc::t_e2f1d33c27e11f 42
+  s_89ae048ac082cc::t_18a51d517e81c8 2,8,54-57,59-70,72-74,77-93,100-105,108-109,113-114,117-118,120-135,146
+  s_89ae048ac082cc::t_bbbfc212d21a48 1,3-4,6-7,9,11-41,43-53,94-99,106-107,110-112,115-116,119,136-139,145
+  h_29927b9d70e3ed 10,140-144
+  s_89ae048ac082cc::t_e71d4245881bb2 58
+  s_89ae048ac082cc::t_c1ac00a4767b99 71,75-76
+src/sources/atomgit.ts
+  s_89ae048ac082cc::t_2d801777ac4b3d 5,15-18
+  s_89ae048ac082cc::t_004281d4fec6eb 49-50
+  s_89ae048ac082cc::t_86b70d1ed5e9b9 183,248-253,292
+  s_89ae048ac082cc::t_67e16b2e00d59f 7,11
+  s_89ae048ac082cc::t_22a7716078a377 184-189,254-291,293
+  h_29927b9d70e3ed 20,73-89,141-182,190-197,200-216,219-235,238-247,294-340
+  s_89ae048ac082cc::t_f0441455d65246 198-199,217-218,236-237
+  s_89ae048ac082cc::t_73595e07ec7f1d 26,29,33-34,60-61,96-98
+  s_89ae048ac082cc::t_0bae41d9b322f4 1-4,6,8-10,12-14,19,21-25,27-28,30-32,35-48,51-59,62-72,90-95,99-140,341-349
+src/sources/kind.ts
+  s_89ae048ac082cc::t_2abbb3599e2229 44
+docs/006-deployment.md
+  s_89ae048ac082cc::t_d51a7ef71b4df0 28
+  s_89ae048ac082cc::t_9ac3bc2bddabab 112-122
+  s_89ae048ac082cc::t_98ee1567f2ce48 72-88
+  s_89ae048ac082cc::t_be90e51f6c2a39 89-111
+cordis.patch.yml
+  s_89ae048ac082cc::t_842634dab48d64 13-16
+README.md
+  s_89ae048ac082cc::t_65bb5ae5e67074 7
+src/app/setup.ts
+  s_89ae048ac082cc::t_fe02d1762bd964 28
+  s_89ae048ac082cc::t_414ed55b85630c 4
+  s_89ae048ac082cc::t_b50823eaa457fb 54,56
+  s_89ae048ac082cc::t_d5b3a1bbb296db 65
+  s_89ae048ac082cc::t_f7c73e745ef476 88-95
+src/client/locales.ts
+  s_89ae048ac082cc::t_eceb3c5c14c4a6 464
+  s_89ae048ac082cc::t_c6d8fe537eab81 144
+  s_89ae048ac082cc::t_559ab3c987e269 746-752,757
+src/app/http.ts
+  s_89ae048ac082cc::t_53b7772a2d41c8 104-106
+  s_89ae048ac082cc::t_f19332315d9af2 118
+  s_89ae048ac082cc::t_121bd956243ee2 50
+  s_89ae048ac082cc::t_a06963a171541b 163
+  s_89ae048ac082cc::t_9051b259498cff 56-57,241-251
+src/app/source-context.ts
+  s_89ae048ac082cc::t_f30e79aa92543e 25-26
+  s_89ae048ac082cc::t_d4179d29072167 43
+tsdown.config.ts
+  s_89ae048ac082cc::t_1f228fdfd58b7a 10
+tests/atomgit.spec.ts
+  s_89ae048ac082cc::t_d9a05b1bbab426 176
+  s_89ae048ac082cc::t_2e57769fe1df18 167
+  s_89ae048ac082cc::t_ec5adb91244e26 201-203,206-215,217-221,288
+  s_89ae048ac082cc::t_24efdd28b3151e 29
+  s_89ae048ac082cc::t_9907350bdbb171 178
+  s_89ae048ac082cc::t_2540d334df4b00 107,115
+  s_89ae048ac082cc::t_127af8bbce0d21 192
+  s_89ae048ac082cc::t_39d37e43c54e3a 204-205
+  s_89ae048ac082cc::t_1a3079e0d67d84 180
+  s_89ae048ac082cc::t_a12eede9a0acb9 36
+  s_89ae048ac082cc::t_9bb8e360d5f0ad 12,59,62,222-261
+  s_89ae048ac082cc::t_395263f3380b22 19-21
+  s_89ae048ac082cc::t_a10633d27c9b49 140
+  s_89ae048ac082cc::t_b7ea9ebe9b36e6 79-80
+  s_89ae048ac082cc::t_9b1a08ad8d75d7 216
+  s_89ae048ac082cc::t_5149ff91df1821 26
+  s_89ae048ac082cc::t_9353f2747bb812 33
+  s_89ae048ac082cc::t_8034e082002825 13,262-287
+  s_89ae048ac082cc::t_614c68cc026cad 66
+  s_89ae048ac082cc::t_8535a805f4b08a 75-76
+  s_89ae048ac082cc::t_d0965a82d18574 15,84,90,92,96,98,109-111,165-166,195-196
+  h_29927b9d70e3ed 24,81,89,91,93-95,97
+  s_89ae048ac082cc::t_64b782672875e5 1-11,14,16-18,22-23,25,27-28,30-32,34-35,37-58,60-61,63-65,67-74,77-78,82-83,85-88,99-106,108,112-114,116-126,129,136-138,147-152,154-155,157-164,168-175,177,179,181-191,193-194,197-200,289
+  s_89ae048ac082cc::t_dbcb972d4d2905 127-128,130-135,139,141-146,153,156
+src/infra/atomgit-cli.ts
+  s_89ae048ac082cc::t_e71d4245881bb2 39
+  s_89ae048ac082cc::t_3a6bb0530f7f7d 1-10,12-38,40-112
+  s_89ae048ac082cc::t_a7bff4a62b9821 11
+src/sources/atomgit-channel.ts
+  s_89ae048ac082cc::t_946f4c434329d9 1-10,12-22,25-29,33-56
+  h_29927b9d70e3ed 11,23-24,30-32,57-58
+src/infra/environment.ts
+  s_89ae048ac082cc::t_8dc9be05e61b9d 107-110,112,115-116
+  s_89ae048ac082cc::t_c8bccdfba90c6a 113-114
+  s_89ae048ac082cc::t_3389752cf05a5b 111
+  s_89ae048ac082cc::t_701c00d0d0daf1 12
+  s_89ae048ac082cc::t_ee81e5f0ae8766 128-129,155-157,159-165
+  s_89ae048ac082cc::t_d63702f775bad0 130
+  s_89ae048ac082cc::t_fbe5c8313c0ded 19,22-23
+  s_89ae048ac082cc::t_475c6606ae2ad6 84-85
+  s_89ae048ac082cc::t_112474a196585c 66-69
+  s_89ae048ac082cc::t_85351bad294d99 50
+src/app/execution-environment.ts
+  s_89ae048ac082cc::t_85c912007eed78 30
+  s_89ae048ac082cc::t_9be72e4c76c49a 15
+src/app/prompts.ts
+  s_89ae048ac082cc::t_0b5df3b358b431 122
+  s_89ae048ac082cc::t_810e2138f433b4 26
+  s_89ae048ac082cc::t_c9d3cc3017c441 139,146,148-149
+  s_89ae048ac082cc::t_abeed73b8ee25d 70
+tests/environment.spec.ts
+  s_89ae048ac082cc::t_e23d1df1a9e2d4 52,69
+src/infra/commands.ts
+  s_89ae048ac082cc::t_df27a9902840c9 64
+tests/bundle-patch.spec.ts
+  s_89ae048ac082cc::t_ea7f327f263815 31-32
+src/sources/atomgit-pull.ts
+  s_89ae048ac082cc::t_d8ac116c6550b7 1-104
+skills/dsh-superagent-atomgit/SKILL.md
+  s_89ae048ac082cc::t_d98659095fa02a 1-17
+src/sources/host.ts
+  s_89ae048ac082cc::t_8197c2cf617af3 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.12",
+  "base_commit_sha": "3fccc34d791b2d6440111f7a1f135f80ce5e61f3",
+  "prompts": {},
+  "humans": {
+    "h_29927b9d70e3ed": {
+      "author": "soul_like <zhangxudong59@h-partners.com>",
+      "overridden": {
+        "s_89ae048ac082cc": 197
+      }
+    }
+  },
+  "sessions": {
+    "s_89ae048ac082cc": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-f2a267ff-e10a-4a35-877f-896b840dc644",
+        "model": "volcengine/deepseek-v4.1-flash"
+      },
+      "human_author": "soul_like <zhangxudong59@h-partners.com>",
+      "custom_attributes": {
+        "stats_models": {"volcengine/deepseek-v4.1-flash":{"additions":2052,"deletions":234}},
+        "stats_total_additions": 2052,
+        "stats_total_deletions": 234
+      }
+    }
+  }
+}
