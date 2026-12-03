@@ -2,7 +2,7 @@
 import { z } from 'zod'
 import type { Trigger } from '../core/index.ts'
 import { atomgitOf } from '../infra/atomgit.ts'
-import { type Commands, type Tally } from '../infra/commands.ts'
+import { validItems, type Commands, type Tally } from '../infra/commands.ts'
 import type { ContextMessage, ContextPart, ContextPartName, ThreadContext } from './kind.ts'
 import { CommentSchema, IssueSchema, PullCommentSchema, PullSchema } from './atomgit-trigger.ts'
 import type { CiSnapshot } from './ci.ts'
@@ -66,7 +66,17 @@ const conclusionOf = (status: string): string | null => status === 'COMPLETED' ?
  */
 export async function atomgitChecks(commands: Commands, input: { branch: string; sha?: string | undefined }, tally?: Tally): Promise<CiSnapshot> {
   const client = atomgitOf(commands)
-  const runs = await client.page(RunSchema, `/api/v8/repos/${client.repository}/actions/runs`, { branch: input.branch }, tally)
+  const path = `/api/v8/repos/${client.repository}/actions/runs`
+  const runs: z.infer<typeof RunSchema>[] = []
+  // This endpoint answers `{ total_count, workflow_runs }` rather than the bare arrays the v5 API returns, and a few
+  // deployments answer an array, so both shapes are read and paged until the runs are all in.
+  for (let page = 1; page <= 20; page++) {
+    const body = await client.get(z.unknown(), path, { branch: input.branch, page, per_page: 100 })
+    const items = Array.isArray(body) ? body : (body as { workflow_runs?: unknown[] }).workflow_runs ?? []
+    const total = Array.isArray(body) ? undefined : (body as { total_count?: number }).total_count
+    runs.push(...validItems(RunSchema, items, tally))
+    if (items.length === 0 || (total !== undefined && runs.length >= total)) break
+  }
   const wanted = input.sha ? runs.filter(run => (run.head_sha ?? '').startsWith(input.sha!)) : runs
   // A workflow may have several runs for one commit, such as a retry; the latest one is what its pipeline says.
   const newest = new Map<string, (typeof runs)[number]>()

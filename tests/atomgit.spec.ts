@@ -231,6 +231,18 @@ describe('atomgit source', () => {
     expect(snapshot.checks).toEqual([{ name: 'build', status: 'completed', conclusion: 'success' },
       { name: 'test', status: 'in_progress', conclusion: null }])
   })
+  it('reads the paged object the Actions API returns, not only a bare array', async () => {
+    const h = host()
+    stub({ [`/api/v8/repos/${REPOSITORY}/actions/runs`]: (request: Request) => {
+      const page = request.search.get('page') ?? '1'
+      return page === '1'
+        ? { total_count: 2, workflow_runs: [{ workflow_name: 'build', status: 'FAILED', head_sha: 'abc123', start_time: 1 }] }
+        : { total_count: 2, workflow_runs: [{ workflow_name: 'test', status: 'COMPLETED', head_sha: 'abc123', start_time: 2 }] }
+    } })
+    const snapshot = await atomgitChecks(h.commands, { branch: 'feat/x', sha: 'abc123' })
+    expect(snapshot.checks).toEqual([{ name: 'build', status: 'completed', conclusion: 'failure' },
+      { name: 'test', status: 'completed', conclusion: 'success' }])
+  })
   it('reports the default branch CI only once its baseline changes', async () => {
     let status = 'COMPLETED'
     const h = host({}, { config: { repository: REPOSITORY, observeCi: true } })
