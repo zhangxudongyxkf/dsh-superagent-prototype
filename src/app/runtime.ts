@@ -35,7 +35,7 @@ import { candidateCard, repliedTo, sourceLink, type LinkHost } from './links.ts'
 import { eventNotice, followupNotice } from './notices.ts'
 import { claimPull, pullEndNotices, readPull, type Pull } from '../sources/github-pull.ts'
 import { atomgitPullEndNotices, claimAtomgitPull, readAtomgitPull, type AtomgitPullView } from '../sources/atomgit-pull.ts'
-import type { Forge } from '../sources/forge.ts'
+import { forgeKind, type Forge } from '../sources/forge.ts'
 import type { AtomgitConfig } from '../sources/atomgit.ts'
 import { HealthBoard } from '../infra/health.ts'
 import { Outbox } from './outbox.ts'
@@ -150,9 +150,10 @@ export class Runtime extends Service implements SourceHost {
           // Notify the ticket's conversations whenever it ends via a pull request.
           const ended = event.type === 'ticket.ended' ? store.tickets.get(event.data.ticketId) : undefined
           if (ended && setup.configured()) {
-            const request = store.triggers.get(ended.origin.triggerId)?.text ?? ''
-            // The notice names the merge request of the forge the ticket came from.
-            const atomgit = store.triggers.get(ended.origin.triggerId)?.source === 'atomgit' ? setup.deployment.atomgit : undefined
+            const trigger = store.triggers.get(ended.origin.triggerId)
+            const request = trigger?.text ?? ''
+            // The notice names the merge request of the forge the ticket's work landed on.
+            const atomgit = forgeKind(trigger?.source ?? 'github', setup.deployment.atomgit !== undefined) === 'atomgit' ? setup.deployment.atomgit : undefined
             const notices = atomgit ? atomgitPullEndNotices(ended, request, atomgit.repository) : pullEndNotices(ended, request, setup.deployment.repository)
             for (const message of notices) outbox.send(message)
           }
@@ -206,9 +207,9 @@ export class Runtime extends Service implements SourceHost {
     if (!this.setup.configured()) return undefined
     const context = (kind: string) => this.context({ kind, health: [kind] })
     const atomgit = this.setup.deployment.atomgit
-    if (source === 'atomgit') {
+    if (forgeKind(source, atomgit !== undefined) === 'atomgit') {
       if (!atomgit) return undefined
-      return { source, login: atomgit.login, readPull: (number, signal) => readAtomgitPull(context('atomgit'), number, signal),
+      return { source: 'atomgit', login: atomgit.login, readPull: (number, signal) => readAtomgitPull(context('atomgit'), number, signal),
         claimPull: (ticketId, pull) => claimAtomgitPull(context('atomgit'), ticketId, pull as AtomgitPullView) }
     }
     const { github } = this.setup.deployment

@@ -279,11 +279,11 @@ Some generic modules still refer directly to GitHub or Feishu:
 - Outbox applies the Feishu chat word limit.
 - `src/app/links.ts` resolves Feishu message links and `repliedTo`. It and Runtime read settings with `feishuSettings`.
 - `src/app/resources.ts` reads the `feishu/` and `github/` originals; `src/app/cards.ts` uses `pullOf` for Ticket cards.
-- Runtime sends `pullEndNotices` for merged or closed Tickets.
-- Executor tools bind reported pull requests with `readPull` and `claimPull`, using the GitHub context exposed by Runtime.
+- Runtime sends `pullEndNotices` or `atomgitPullEndNotices` for merged or closed Tickets, by the forge the Ticket's work landed on.
+- Executor tools bind reported pull requests with `readPull` and `claimPull` on the Ticket's forge, which Runtime resolves with `forgeKind`.
 - MasterAssessor reads repository files with `readRepositoryPath`.
-- Sessions and Prompts register built-in skills only for GitHub and Feishu. Migration converts their schema-10 records.
-- Setup probes only GitHub and Feishu account fields (`SETUP_FIELDS`). Only those Sources receive account setup problems through `SourceContext.problem`.
+- Sessions and Prompts register the built-in skills of GitHub, and of Feishu and AtomGit when they are configured. Migration converts their schema-10 records.
+- Setup probes only GitHub, Feishu and AtomGit account fields (`SETUP_FIELDS`). Only those Sources receive account setup problems through `SourceContext.problem`.
 
 
 ## Modules
@@ -380,7 +380,7 @@ Some generic modules still refer directly to GitHub or Feishu:
 | `src/sources/atomgit-channel.ts` | The AtomGit Channel: Issue comments and merge-request discussion replies, `sent` or `gone`, and the marker that keeps a retry from posting twice |
 | `src/sources/atomgit-read.ts` | The `atomgit/` reads of an Issue's or merge request's conversation by page, of one review discussion, and of a merge request's workflow runs as CI; `atomgitThreadContext` |
 | `src/sources/ci.ts` | CI snapshots and their summaries, counts and thread facts, shared by GitHub's check runs and AtomGit's workflow runs |
-| `src/sources/forge.ts` | `Forge`, the code-hosting side of a Ticket its worker reports on: the account, and the merge-request rules that bind and observe it |
+| `src/sources/forge.ts` | `Forge`, the code-hosting side of a Ticket its worker reports on: the account and the merge-request rules that bind and observe it; `forgeKind`, the forge of a Ticket by its origin Source, which a chat Source's Ticket takes from the deployment (AtomGit when configured) |
 | `src/sources/admission-context.ts` | The bounded window an assessment starts from: the first pages of a Trigger's Thread, read through its kind, and the messages around the Trigger |
 | `src/sources/feishu-image.ts` | Reads a Feishu message's image as an attachment for the assessing Session |
 | `src/client/index.tsx` | The client plugin entry: the sidebar entry, the main panel and the page in DeepSeek Harness's Plugin Manager |
@@ -418,6 +418,7 @@ Some generic modules still refer directly to GitHub or Feishu:
 | `tests/registry.spec.ts` | `SourceRegistry`: instances, validation, Policy parts, Channels and Thread context |
 | `tests/sources.spec.ts` | The Feishu and GitHub Sources on a `SourceContext`: translation, polls and read positions, the pull request rules, health |
 | `tests/atomgit.spec.ts` | The AtomGit Source: translation and kind-scoped Threads, its poll round and cursors, the idempotent Channel, the `atomgit/` conversation and discussion reads, workflow runs as CI, registration health and the admission rows |
+| `tests/forge.spec.ts` | The forge of a Ticket by its origin Source: a Source that hosts code keeps it, and a chat Source's Ticket takes the deployment's code forge |
 | `tests/commands.spec.ts` | CLI calls as the deployment's accounts, the Channels' answers, and repository-scoped GitHub calls |
 | `tests/feishu-read.spec.ts`, `tests/github-read.spec.ts` | Feishu and GitHub reads |
 | `tests/admission-context.spec.ts`, `tests/feishu-image.spec.ts` | The Thread window of assessments, and Feishu image reads |

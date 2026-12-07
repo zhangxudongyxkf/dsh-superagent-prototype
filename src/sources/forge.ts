@@ -11,3 +11,12 @@ export interface Forge {
 }
 /** Resolves the forge a Ticket's work happens on, by the Source kind its origin Trigger names. */
 export type ForgeOf = (source: string) => Forge | undefined
+/**
+ * The forge a Ticket's work lands on. A Source that hosts code reports its own pull requests, so its Tickets stay there.
+ * A chat Source hosts none: its work lands on the deployment's code forge, which is AtomGit when it is configured, because
+ * the prepare command sends every Source but GitHub there; otherwise GitHub.
+ */
+export function forgeKind(source: string, atomgitConfigured: boolean): 'github' | 'atomgit' {
+  if (source === 'atomgit' || (source !== 'github' && atomgitConfigured)) return 'atomgit'
+  return 'github'
+}
