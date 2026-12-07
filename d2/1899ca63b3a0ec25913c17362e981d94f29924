@@ -1,0 +1,48 @@
+docs/006-deployment.md
+  s_555cb8eee59eb7::t_956bc80cd96a28 95,100
+  s_555cb8eee59eb7::t_4c11589e41a10d 85
+docs/003-execution.md
+  s_555cb8eee59eb7::t_df9408cb3b9c33 92
+src/sources/atomgit.ts
+  s_555cb8eee59eb7::t_198c94f7eeecd8 110,116
+  s_555cb8eee59eb7::t_c474bbccd673bc 47-48
+tests/atomgit.spec.ts
+  s_555cb8eee59eb7::t_5b6db653d6544f 199
+  s_555cb8eee59eb7::t_35c2521a26e0a5 26
+  s_555cb8eee59eb7::t_92928b5817fa72 294,298-299,301,306,314-318
+src/sources/atomgit-pull.ts
+  s_555cb8eee59eb7::t_c4733a40b30675 100-101
+  s_555cb8eee59eb7::t_e177f5bc97c202 88
+src/deployment.ts
+  s_555cb8eee59eb7::t_c829684d20126f 57,61-67
+  s_555cb8eee59eb7::t_f3b05e45488f05 169,171
+  s_555cb8eee59eb7::t_3c4b0ebf590bb4 140
+skills/dsh-superagent-atomgit/SKILL.md
+  s_555cb8eee59eb7::t_e38cedc2fbf897 11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.12",
+  "base_commit_sha": "d21899ca63b3a0ec25913c17362e981d94f29924",
+  "prompts": {},
+  "humans": {
+    "h_29927b9d70e3ed": {
+      "author": "soul_like <zhangxudong59@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_555cb8eee59eb7": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-66a85b75-2571-4344-a252-c79da2cc63f3",
+        "model": "volcengine/deepseek-v4.1-flash"
+      },
+      "human_author": "soul_like <zhangxudong59@h-partners.com>",
+      "custom_attributes": {
+        "stats_models": {"volcengine/deepseek-v4.1-flash":{"additions":36,"deletions":19}},
+        "stats_total_additions": 36,
+        "stats_total_deletions": 19
+      }
+    }
+  }
+}
