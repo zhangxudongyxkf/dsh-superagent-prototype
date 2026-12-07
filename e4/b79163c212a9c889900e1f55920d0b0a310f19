@@ -1,0 +1,93 @@
+src/sources/forge.ts
+  s_555cb8eee59eb7::t_3cafdd07c3a43c 14-22
+src/app/runtime.ts
+  s_555cb8eee59eb7::t_70eaadf7b95db1 153-156
+  s_555cb8eee59eb7::t_de75d19887540f 210,212
+  s_555cb8eee59eb7::t_dfe92da27d624b 38
+skills/dsh-superagent-atomgit/SKILL.md
+  s_555cb8eee59eb7::t_d2e6de3ef16fd4 8
+tests/forge.spec.ts
+  s_555cb8eee59eb7::t_1637a8534d2bf6 1-14
+docs/007-architecture.md
+  s_555cb8eee59eb7::t_0f1246ff4588eb 383
+  s_555cb8eee59eb7::t_d360611795f647 421
+  s_555cb8eee59eb7::t_3697cc0348b0ba 282-283,285-286
+docs/003-execution.md
+  s_555cb8eee59eb7::t_925d2d1beb9cd3 92-93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.12",
+  "base_commit_sha": "e4b79163c212a9c889900e1f55920d0b0a310f19",
+  "prompts": {},
+  "humans": {
+    "h_29927b9d70e3ed": {
+      "author": "soul_like <zhangxudong59@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_555cb8eee59eb7": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-66a85b75-2571-4344-a252-c79da2cc63f3",
+        "model": "volcengine/deepseek-v4.1-flash"
+      },
+      "human_author": "soul_like <zhangxudong59@h-partners.com>",
+      "custom_attributes": {
+        "stats_models": {"volcengine/deepseek-v4.1-flash":{"additions":39,"deletions":12}},
+        "stats_total_additions": 39,
+        "stats_total_deletions": 12
+      }
+    },
+    "s_6e8f18d71de061": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-d4b56ddc-83ce-4923-8515-60dcb19f3cda",
+        "model": "volcengine/deepseek-v4.1-flash"
+      },
+      "human_author": "soul_like <zhangxudong59@h-partners.com>",
+      "custom_attributes": {
+        "stats_models": {"volcengine/deepseek-v4.1-flash":{"additions":138}},
+        "stats_total_additions": 138
+      }
+    },
+    "s_bf42050408db83": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-14715a17-0844-4c33-b44f-a9b007f0026b",
+        "model": "volcengine/deepseek-v4.1-flash"
+      },
+      "human_author": "soul_like <zhangxudong59@h-partners.com>",
+      "custom_attributes": {
+        "stats_models": {"volcengine/deepseek-v4.1-flash":{"additions":41466,"deletions":1207}},
+        "stats_total_additions": 41466,
+        "stats_total_deletions": 1207
+      }
+    },
+    "s_d27286c506917f": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-36122bea-8958-4dad-b20b-500e8b983e9c",
+        "model": "volcengine/deepseek-v4.1-flash"
+      },
+      "human_author": "soul_like <zhangxudong59@h-partners.com>",
+      "custom_attributes": {
+        "stats_models": {"volcengine/deepseek-v4.1-flash":{"additions":140,"deletions":2}},
+        "stats_total_additions": 140,
+        "stats_total_deletions": 2
+      }
+    },
+    "s_d946bcbec0663b": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-38a2f170-cf56-4bbf-8b9e-81e91ecf913e",
+        "model": "volcengine/deepseek-v4.1-flash"
+      },
+      "human_author": "soul_like <zhangxudong59@h-partners.com>",
+      "custom_attributes": {
+        "stats_models": {"volcengine/deepseek-v4.1-flash":{"additions":175}},
+        "stats_total_additions": 175
+      }
+    }
+  }
+}
