@@ -1,0 +1,53 @@
+tests/atomgit.spec.ts
+  s_555cb8eee59eb7::t_ac35eca38d90c9 13
+  s_555cb8eee59eb7::t_9aa63c7dccbed3 18
+  s_555cb8eee59eb7::t_eddb0ef19a26c6 283-285,287-290,292-316
+  s_555cb8eee59eb7::t_48d54ba3672fdd 8
+  s_555cb8eee59eb7::t_807009fc3e3dbe 286,291
+  s_555cb8eee59eb7::t_89b5bef2e9cfc9 17
+docs/006-deployment.md
+  s_555cb8eee59eb7::t_353d8235ba2a6b 85
+docs/007-architecture.md
+  s_555cb8eee59eb7::t_66688b248a5c2f 379
+docs/003-execution.md
+  s_555cb8eee59eb7::t_3cfaf897e4f0b9 92
+src/sources/atomgit-pull.ts
+  s_555cb8eee59eb7::t_57446c799cabe5 85-86,88,95,97-103,105
+  s_555cb8eee59eb7::t_bb3d54b66417ad 3-4
+src/sources/atomgit.ts
+  s_555cb8eee59eb7::t_316dca1158bb44 47-48
+src/infra/atomgit.ts
+  s_555cb8eee59eb7::t_dbfa5b2bbd16af 120-121
+src/app/runtime.ts
+  s_555cb8eee59eb7::t_fc956360f33281 157
+src/deployment.ts
+  s_555cb8eee59eb7::t_863bbea5b8c8ca 57,60-61
+  s_555cb8eee59eb7::t_a776bb3c37e9e2 134
+  s_555cb8eee59eb7::t_5a82283584245d 162-164
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.12",
+  "base_commit_sha": "906f7a88981a46c01d0240bcf0b6c0df0be85ae7",
+  "prompts": {},
+  "humans": {
+    "h_29927b9d70e3ed": {
+      "author": "soul_like <zhangxudong59@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_555cb8eee59eb7": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-66a85b75-2571-4344-a252-c79da2cc63f3",
+        "model": "volcengine/deepseek-v4.1-flash"
+      },
+      "human_author": "soul_like <zhangxudong59@h-partners.com>",
+      "custom_attributes": {
+        "stats_models": {"volcengine/deepseek-v4.1-flash":{"additions":69,"deletions":19}},
+        "stats_total_additions": 69,
+        "stats_total_deletions": 19
+      }
+    }
+  }
+}
