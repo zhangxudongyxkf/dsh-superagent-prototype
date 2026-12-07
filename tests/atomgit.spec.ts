@@ -23,7 +23,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const REPOSITORY = 'soul_like/GameAgentDemo'
-const account: AtomgitAccount = { repository: REPOSITORY, login: 'soul_like', email: 'soul_like@users.noreply.atomgit.com', token: 'tok', tokenFile: '/tmp/token', branch: 'master' }
+const account: AtomgitAccount = { repository: REPOSITORY, login: 'soul_like', email: 'soul_like@users.noreply.atomgit.com', token: 'tok', tokenFile: '/tmp/token', branch: 'master', base: 'master' }
 const REPO = `/api/v5/repos/${REPOSITORY}`
 /** One AtomGit issue, as the list endpoint prints it, with the number a string. */
 const issue = (number: number, from: string, created = new Date().toISOString(), body = '') =>
@@ -196,7 +196,7 @@ describe('atomgit source', () => {
       trigger: { ...issueTrigger(IssueSchema.parse(issue(7, 'alice')), 'soul_like', REPOSITORY), meta: { kind: 'mr', number: 7, isPr: true } } })
     expect(values).toEqual({ DSH_SUPERAGENT_ATOMGIT_REPOSITORY: REPOSITORY, DSH_SUPERAGENT_ATOMGIT_ACCOUNT: 'soul_like',
       DSH_SUPERAGENT_ATOMGIT_COMMIT_EMAIL: 'soul_like@users.noreply.atomgit.com', DSH_SUPERAGENT_ATOMGIT_NUMBER: '7',
-      DSH_SUPERAGENT_ATOMGIT_MR_HEAD: 'refs/merge-requests/7/head' })
+      DSH_SUPERAGENT_ATOMGIT_BASE: 'master', DSH_SUPERAGENT_ATOMGIT_MR_HEAD: 'refs/merge-requests/7/head' })
   })
   it('writes an atomgit shim, its script and the credential helper that lets agents push', async () => {
     const stateDir = mkdtempSync(join(tmpdir(), 'atomgit-env-'))
@@ -291,18 +291,19 @@ describe('atomgit source', () => {
       follows: [{ thread: 'atomgit:mr:12', own: true, closed: { at: '2026-12-07T00:00:00Z', outcome: 'merged' } }],
       ended: { at: '2026-12-07T00:00:00Z', by: 'executor', outcome: 'merged' } })
     const ticket = h.store.tickets.get('t1')!
-    const account = { repository: REPOSITORY, branch: 'master', upstream: 'HMAgent/GameAgentDemo' }
+    const account = { repository: REPOSITORY, base: 'feat/memory', upstream: 'HMAgent/GameAgentDemo' }
     const [notice] = atomgitPullEndNotices(ticket, '把这个修一下', account)
     expect(notice!.text).toContain('要提上游')
     expect(notice!.text).toContain('https://atomgit.com/HMAgent/GameAgentDemo/merge_requests')
-    expect(notice!.text).toContain('`soul_like:master`')
+    // The change is submitted from the branch the merge requests target, not from the repository's default branch.
+    expect(notice!.text).toContain('`soul_like:feat/memory`')
     // No upstream configured, or the merge request closed without merging: no such line.
-    expect(atomgitPullEndNotices(ticket, '把这个修一下', { repository: REPOSITORY, branch: 'master' })[0]!.text).not.toContain('要提上游')
+    expect(atomgitPullEndNotices(ticket, '把这个修一下', { repository: REPOSITORY, base: 'master' })[0]!.text).not.toContain('要提上游')
     h.store.tickets.save({ ...ticket, ended: { ...ticket.ended!, outcome: 'closed' } })
     expect(atomgitPullEndNotices(h.store.tickets.get('t1')!, '把这个修一下', account)[0]!.text).not.toContain('要提上游')
     h.store.close()
   })
-  it('carries the configured upstream repository in the resolved account, but not when it is the repository itself', async () => {
+  it('carries the configured target branch and upstream repository into the resolved account', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'atomgit-upstream-'))
     const tokenFile = join(dir, 'atomgit-token')
     writeFileSync(tokenFile, 'tok')
@@ -310,8 +311,11 @@ describe('atomgit source', () => {
       [`${REPO}/collaborators/self-permission`]: { role_info: { access_level: 40 } } })
     const machine = testMachine({ stateDir: dir })
     const signal = new AbortController().signal
-    expect(await resolveAtomgit(machine, { repository: REPOSITORY, upstream: 'HMAgent/GameAgentDemo', tokenFile }, signal))
-      .toMatchObject({ repository: REPOSITORY, upstream: 'HMAgent/GameAgentDemo' })
+    expect(await resolveAtomgit(machine, { repository: REPOSITORY, base: 'feat/memory', upstream: 'HMAgent/GameAgentDemo', tokenFile }, signal))
+      .toMatchObject({ repository: REPOSITORY, branch: 'master', base: 'feat/memory', upstream: 'HMAgent/GameAgentDemo' })
+    // Unnamed, the target is the repository's default branch; the repository itself is no upstream.
+    expect(await resolveAtomgit(machine, { repository: REPOSITORY, upstream: REPOSITORY, tokenFile }, signal))
+      .toMatchObject({ branch: 'master', base: 'master' })
     expect(await resolveAtomgit(machine, { repository: REPOSITORY, upstream: REPOSITORY, tokenFile }, signal)).not.toHaveProperty('upstream')
   })
 })

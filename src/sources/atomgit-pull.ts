@@ -85,7 +85,7 @@ function closePull(ctx: SourceContext, pull: AtomgitPullView): void {
  * last-closed merge request it opened, else the last one it followed. A merge in a fork whose account names an upstream
  * repository also says where a person submits the change.
  */
-export function atomgitPullEndNotices(ticket: Ticket, request: string, account: Pick<AtomgitAccount, 'repository' | 'branch' | 'upstream'>): OutboundMessage[] {
+export function atomgitPullEndNotices(ticket: Ticket, request: string, account: Pick<AtomgitAccount, 'repository' | 'base' | 'upstream'>): OutboundMessage[] {
   const outcome = ticket.ended?.outcome
   const follows = (ticket.follows ?? []).filter(item => item.closed && pullNumber(item.thread) !== undefined)
   const latest = (items: Follow[]) => items.sort((a, b) => b.closed!.at.localeCompare(a.closed!.at))[0]
@@ -97,8 +97,8 @@ export function atomgitPullEndNotices(ticket: Ticket, request: string, account: 
   const owner = account.repository.split('/')[0] ?? ''
   const hint = outcome === 'merged' && account.upstream
     ? chinese
-      ? `\n\n要提上游：在 [${account.upstream}](${atomgitMergeRequestList(account.upstream)}) 新建合并请求，源分支选 \`${owner}:${account.branch}\`。`
-      : `\n\nTo submit it upstream, open a merge request in [${account.upstream}](${atomgitMergeRequestList(account.upstream)}) from \`${owner}:${account.branch}\`.`
+      ? `\n\n要提上游：在 [${account.upstream}](${atomgitMergeRequestList(account.upstream)}) 新建合并请求，源分支选 \`${owner}:${account.base}\`。`
+      : `\n\nTo submit it upstream, open a merge request in [${account.upstream}](${atomgitMergeRequestList(account.upstream)}) from \`${owner}:${account.base}\`.`
     : ''
   const text = (chinese
     ? outcome === 'merged' ? `[合并请求 !${number}](${url}) 已合并。` : `[合并请求 !${number}](${url}) 已关闭，未合并。`

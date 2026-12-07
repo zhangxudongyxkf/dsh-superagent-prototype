@@ -82,7 +82,7 @@ Both presets run with `danger-full-access` as the operator's OS user and read me
    EOF
    ```
 
-3. Enable the Source plugin, then fill in the **GitCode** card under Settings › Sources: the repository as `owner/name`, the optional upstream repository as `owner/name` (a merged fork's end notice then says where to submit the change; leave it empty to say nothing), and the token file's absolute path (empty means `<stateDir>/atomgit-token`). Saving verifies the token, the repository and push access, then restarts dsh-superagent. The upstream repository is not verified: it only names the link that notice shows.
+3. Enable the Source plugin, then fill in the **GitCode** card under Settings › Sources: the repository as `owner/name`, the optional target branch the agent's merge requests are opened against (empty means the repository's default branch; a fork that keeps `master` as a mirror of upstream names a long-lived branch such as `feat/memory` here, and it must exist), the optional upstream repository as `owner/name` (a merged fork's end notice then says where to submit the change; leave it empty to say nothing), and the token file's absolute path (empty means `<stateDir>/atomgit-token`). Saving verifies the token, the repository and push access, then restarts dsh-superagent. The target and upstream branches and repositories are not verified: they name where work lands and the link that notice shows.
 
 The token never enters the settings database or the execution environment: the Source reads the file itself, and only the resolved account holds the token in memory. Commit identity for workers is `<login>@users.noreply.atomgit.com`.
 
@@ -92,10 +92,12 @@ A Ticket's `DSH_SUPERAGENT_FORGE` variable names the Source it came from (`githu
 
 ```sh
 case "$DSH_SUPERAGENT_FORGE" in
-  atomgit) git clone "https://atomgit.com/$DSH_SUPERAGENT_ATOMGIT_REPOSITORY.git" "$DSH_SUPERAGENT_DIR" ;;
+  atomgit) git clone --depth 1 --branch "$DSH_SUPERAGENT_ATOMGIT_BASE" "https://atomgit.com/$DSH_SUPERAGENT_ATOMGIT_REPOSITORY.git" "$DSH_SUPERAGENT_DIR" ;;
   *) git -C /srv/mirror worktree add "$DSH_SUPERAGENT_DIR" "origin/$DSH_SUPERAGENT_NAME" 2>/dev/null || git -C /srv/mirror worktree add "$DSH_SUPERAGENT_DIR" HEAD ;;
 esac
 ```
+
+Starting the ticket's directory at `DSH_SUPERAGENT_ATOMGIT_BASE` keeps the merge request to the ticket's own commits: with the default it is the repository's default branch, and a fork that lands work on `feat/memory` names that there too.
 
 ## Install
 

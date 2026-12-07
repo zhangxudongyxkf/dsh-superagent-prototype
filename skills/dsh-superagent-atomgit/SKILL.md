@@ -8,7 +8,7 @@ Workers and the main Session read repository context with orchestrator_read: ato
 For this Source use the `atomgit` CLI and never `gh`, which acts on GitHub only. A ticket that came from a chat Source such as Feishu changes code here too, in this same repository: push its branch and open its merge request with this CLI, never `gh`.
 
 - `atomgit api <path> [--method GET|POST|PATCH] [--data <json>|--data -]` makes one call inside the configured repository and prints the response; a path without a leading slash is relative to `repos/<owner>/<repo>/`.
-- `atomgit mr-open --head <branch> --base <branch> --title <text> [--body <text>] [--draft]` opens a merge request and prints `{ number, state, url }`. A merge request is AtomGit's pull request; its web address ends in `/merge_requests/<number>`.
+- `atomgit mr-open --head <branch> --base <branch> --title <text> [--body <text>] [--draft]` opens a merge request and prints `{ number, state, url }`. A merge request is AtomGit's pull request; its web address ends in `/merge_requests/<number>`. Open it with `--base "$DSH_SUPERAGENT_ATOMGIT_BASE"`, the branch the deployment names, such as a fork's `feat/memory`; it falls back to the repository's default branch.
 - `atomgit mr-view <number>` prints its state, branches, mergeability and URL.
 - `atomgit whoami` prints the account, and `atomgit help` lists these commands.
 

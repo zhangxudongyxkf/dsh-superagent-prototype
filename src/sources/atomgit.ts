@@ -44,6 +44,8 @@ export const atomgitKind: SourceKind<AtomgitConfig> = {
   fields: [
     { key: 'repository', type: 'text', pattern: '[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', label: { zh: '监听的仓库', en: 'Repository' },
       hint: { zh: '写作 owner/name，例如 soul_like/GameAgentDemo。保存时用下面的令牌读取它，然后重启 dsh-superagent。', en: 'Written owner/name, such as soul_like/GameAgentDemo. Saving reads it with the token below, then restarts dsh-superagent.' } },
+    { key: 'base', type: 'text', pattern: '[A-Za-z0-9_.\\/-]+', label: { zh: '合并请求的目标分支', en: 'Merge-request target branch' },
+      hint: { zh: '智能体开的合并请求合入这个分支，工单也从它上面开新分支，例如 fork 的 feat/memory；留空用仓库默认分支。这个分支要先存在。', en: 'Merge requests the agent opens target this branch, and tickets branch from it, such as a fork\'s feat/memory; empty uses the repository\'s default branch. The branch must exist first.' } },
     { key: 'upstream', type: 'text', pattern: '[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', label: { zh: '上游仓库', en: 'Upstream repository' },
       hint: { zh: '写作 owner/name，例如 HMAgent/GameAgentDemo。合并请求合并后，群里的通知会提示到这里提上游；留空则不提示。', en: 'Written owner/name, such as HMAgent/GameAgentDemo. After a merge request merges, the chat notice names it as where to submit the change upstream; empty turns the reminder off.' } },
     { key: 'tokenFile', type: 'text', label: { zh: '访问令牌文件', en: 'Token file' },
@@ -105,11 +107,13 @@ export const atomgitKind: SourceKind<AtomgitConfig> = {
       { key: 'DSH_SUPERAGENT_ATOMGIT_COMMIT_EMAIL', description: { zh: '智能体账号的提交邮箱。这里的 git 没有身份：按提示词写明的作者提交，没有写明时用智能体账号和这个邮箱', en: 'Commit email of the agent\'s account. git has no identity here: commit as the author these instructions name, or as the agent\'s account with this email when they name none' } },
       { key: 'DSH_SUPERAGENT_ATOMGIT_NUMBER', description: { zh: '接下工单的 Issue 或合并请求编号；工单不是从 GitCode 来的时为空', en: 'Number of the Issue or merge request that started the ticket; empty when the ticket did not start on GitCode' } },
       { key: 'DSH_SUPERAGENT_ATOMGIT_MR_HEAD', description: { zh: '接下工单的合并请求的 head 引用 refs/merge-requests/<编号>/head；不是合并请求时为空', en: 'Head ref refs/merge-requests/<number>/head of the merge request that started the ticket; empty when it was not a merge request' } },
+      { key: 'DSH_SUPERAGENT_ATOMGIT_BASE', description: { zh: '合并请求的目标分支：工单的分支从它开，合并请求用 --base 合入它。默认是仓库默认分支，部署可以指定例如 fork 的 feat/memory', en: 'The branch merge requests target: a ticket branches from it and opens its merge request with --base against it. The repository\'s default branch unless the deployment names another, such as a fork\'s feat/memory' } },
     ],
     values: ({ deployment, trigger }) => {
       const number = trigger?.source === SOURCE ? Number(trigger.meta.number) || 0 : 0
       return { DSH_SUPERAGENT_ATOMGIT_REPOSITORY: deployment.atomgit?.repository ?? '', DSH_SUPERAGENT_ATOMGIT_ACCOUNT: deployment.atomgit?.login ?? '',
         DSH_SUPERAGENT_ATOMGIT_COMMIT_EMAIL: deployment.atomgit?.email ?? '', DSH_SUPERAGENT_ATOMGIT_NUMBER: number ? String(number) : '',
+        DSH_SUPERAGENT_ATOMGIT_BASE: deployment.atomgit?.base ?? '',
         DSH_SUPERAGENT_ATOMGIT_MR_HEAD: number && trigger?.meta.isPr === true ? `refs/merge-requests/${number}/head` : '' }
     },
   },
