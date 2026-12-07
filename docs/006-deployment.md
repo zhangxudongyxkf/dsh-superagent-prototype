@@ -82,7 +82,7 @@ Both presets run with `danger-full-access` as the operator's OS user and read me
    EOF
    ```
 
-3. Enable the Source plugin, then fill in the **GitCode** card under Settings › Sources: the repository as `owner/name`, and the token file's absolute path (empty means `<stateDir>/atomgit-token`). Saving verifies the token, the repository and push access, then restarts dsh-superagent.
+3. Enable the Source plugin, then fill in the **GitCode** card under Settings › Sources: the repository as `owner/name`, the optional upstream repository as `owner/name` (a merged fork's end notice then says where to submit the change; leave it empty to say nothing), and the token file's absolute path (empty means `<stateDir>/atomgit-token`). Saving verifies the token, the repository and push access, then restarts dsh-superagent. The upstream repository is not verified: it only names the link that notice shows.
 
 The token never enters the settings database or the execution environment: the Source reads the file itself, and only the resolved account holds the token in memory. Commit identity for workers is `<login>@users.noreply.atomgit.com`.
 

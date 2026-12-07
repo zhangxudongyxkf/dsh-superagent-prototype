@@ -376,7 +376,7 @@ Some generic modules still refer directly to GitHub or Feishu:
 | `src/sources/feishu-read.ts` | The `feishu/` reads of a Trigger's message, its root, parent and topic, and `feishuThreadContext`, which gives them to assessments with their images |
 | `src/sources/atomgit.ts` | The AtomGit (GitCode) kind and plugin entry, exported as `./atomgit-watch`: a poll round of new Issues, the comment stream, merge requests, the merge requests open tickets follow, and subscribed Threads |
 | `src/sources/atomgit-trigger.ts` | AtomGit Issues, comments and merge requests as Triggers, with Thread ids that carry `issue:` or `mr:` because the two number sequences are independent, and AtomGit addresses |
-| `src/sources/atomgit-pull.ts` | The AtomGit merge-request rules: which ones a Ticket follows (`claimAtomgitPull`, `observeAtomgitPull`), the closes it reports to the Engine, and `atomgitPullEndNotices` |
+| `src/sources/atomgit-pull.ts` | The AtomGit merge-request rules: which ones a Ticket follows (`claimAtomgitPull`, `observeAtomgitPull`), the closes it reports to the Engine, and `atomgitPullEndNotices`, which also names the configured upstream repository of a merged fork |
 | `src/sources/atomgit-channel.ts` | The AtomGit Channel: Issue comments and merge-request discussion replies, `sent` or `gone`, and the marker that keeps a retry from posting twice |
 | `src/sources/atomgit-read.ts` | The `atomgit/` reads of an Issue's or merge request's conversation by page, of one review discussion, and of a merge request's workflow runs as CI; `atomgitThreadContext` |
 | `src/sources/ci.ts` | CI snapshots and their summaries, counts and thread facts, shared by GitHub's check runs and AtomGit's workflow runs |

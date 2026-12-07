@@ -54,10 +54,11 @@ export const FeishuBotSchema = z.object({ cli: z.string().trim().default('') })
  */
 export const AtomgitSourceSchema = z.object({
   repository: z.string().trim().regex(/^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)?$/, 'owner/name').default(''),
+  upstream: z.string().trim().regex(/^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)?$/, 'owner/name').default(''),
   tokenFile: z.string().trim().default(''),
 })
-/** Resolved AtomGit account; `email` is the commit identity workers use, and `tokenFile` is where the `atomgit` shim reads the token. */
-export interface AtomgitAccount { repository: string; login: string; email: string; token: string; tokenFile: string; branch: string }
+/** Resolved AtomGit account; `email` is the commit identity workers use, and `tokenFile` is where the `atomgit` shim reads the token. `upstream` names the repository a merged fork's change is submitted to, for the end notice only. */
+export interface AtomgitAccount { repository: string; login: string; email: string; token: string; tokenFile: string; branch: string; upstream?: string }
 /** Source configuration keys that affect deployment setup and trigger a restart when changed. */
 export const SETUP_FIELDS: Readonly<Record<string, readonly string[]>> = { github: Object.keys(GithubAccountsSchema.shape), feishu: Object.keys(FeishuBotSchema.shape),
   atomgit: Object.keys(AtomgitSourceSchema.shape) }
@@ -130,7 +131,7 @@ const ATOMGIT_PUSH_LEVEL = 30
  * @throws SetupError naming what the operator must fix; the caller leaves the other Sources running.
  */
 export async function resolveAtomgit(machine: Machine, config: unknown, signal: AbortSignal): Promise<AtomgitAccount | undefined> {
-  const { repository: remote, tokenFile } = AtomgitSourceSchema.parse(config ?? {})
+  const { repository: remote, upstream: fork, tokenFile } = AtomgitSourceSchema.parse(config ?? {})
   if (!remote) return undefined
   const file = tokenFile || join(machine.stateDir, 'atomgit-token')
   let token = ''
@@ -158,7 +159,9 @@ export async function resolveAtomgit(machine: Machine, config: unknown, signal: 
   if (typeof level === 'number' && level < ATOMGIT_PUSH_LEVEL) {
     throw new SetupError('atomgitReadOnly', { account: agent.login, repository: repository.full_name })
   }
-  return { repository: repository.full_name, login: agent.login, email: `${agent.login}@users.noreply.atomgit.com`, token, tokenFile: file, branch: repository.default_branch ?? 'master' }
+  // The upstream repository only names where a person submits a merged fork's change: a wrong one yields a dead link in the end notice, not a broken Source.
+  return { repository: repository.full_name, login: agent.login, email: `${agent.login}@users.noreply.atomgit.com`, token, tokenFile: file,
+    branch: repository.default_branch ?? 'master', ...fork && fork !== repository.full_name ? { upstream: fork } : {} }
 }
 
 const AuthStatus = z.object({ appId: z.string().regex(/^cli_[A-Za-z0-9]+$/), brand: z.enum(['feishu', 'lark']).default('feishu'), identities: z.object({ bot: z.object({ status: z.string() }) }) })

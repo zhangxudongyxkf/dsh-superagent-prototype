@@ -44,6 +44,8 @@ export const atomgitKind: SourceKind<AtomgitConfig> = {
   fields: [
     { key: 'repository', type: 'text', pattern: '[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', label: { zh: '监听的仓库', en: 'Repository' },
       hint: { zh: '写作 owner/name，例如 soul_like/GameAgentDemo。保存时用下面的令牌读取它，然后重启 dsh-superagent。', en: 'Written owner/name, such as soul_like/GameAgentDemo. Saving reads it with the token below, then restarts dsh-superagent.' } },
+    { key: 'upstream', type: 'text', pattern: '[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', label: { zh: '上游仓库', en: 'Upstream repository' },
+      hint: { zh: '写作 owner/name，例如 HMAgent/GameAgentDemo。合并请求合并后，群里的通知会提示到这里提上游；留空则不提示。', en: 'Written owner/name, such as HMAgent/GameAgentDemo. After a merge request merges, the chat notice names it as where to submit the change upstream; empty turns the reminder off.' } },
     { key: 'tokenFile', type: 'text', label: { zh: '访问令牌文件', en: 'Token file' },
       hint: { zh: '保存个人访问令牌的文件的绝对路径；留空用 <stateDir>/atomgit-token。令牌不进入设置库，也不进入执行环境。', en: 'Absolute path of the file that holds the personal access token; empty uses <stateDir>/atomgit-token. The token enters neither the settings store nor the execution environment.' } },
     { key: 'account', type: 'fact', label: { zh: '当前账号', en: 'Current account' } },

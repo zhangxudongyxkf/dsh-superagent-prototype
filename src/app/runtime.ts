@@ -154,7 +154,7 @@ export class Runtime extends Service implements SourceHost {
             const request = trigger?.text ?? ''
             // The notice names the merge request of the forge the ticket's work landed on.
             const atomgit = forgeKind(trigger?.source ?? 'github', setup.deployment.atomgit !== undefined) === 'atomgit' ? setup.deployment.atomgit : undefined
-            const notices = atomgit ? atomgitPullEndNotices(ended, request, atomgit.repository) : pullEndNotices(ended, request, setup.deployment.repository)
+            const notices = atomgit ? atomgitPullEndNotices(ended, request, atomgit) : pullEndNotices(ended, request, setup.deployment.repository)
             for (const message of notices) outbox.send(message)
           }
         } })

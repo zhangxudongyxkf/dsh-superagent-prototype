@@ -1,6 +1,7 @@
 /** AtomGit merge-request binding, lifecycle observation, and terminal IM notification helpers. */
 import { key, liveTicket, type Follow, type OutboundMessage, type ThreadFact, type Ticket } from '../core/index.ts'
-import { atomgitOf, atomgitPage } from '../infra/atomgit.ts'
+import type { AtomgitAccount } from '../deployment.ts'
+import { atomgitMergeRequestList, atomgitOf, atomgitPage } from '../infra/atomgit.ts'
 import { sameName } from '../infra/text.ts'
 import type { SourceContext } from './host.ts'
 import { PullSchema, SOURCE, type AtomgitPull } from './atomgit-trigger.ts'
@@ -81,20 +82,27 @@ function closePull(ctx: SourceContext, pull: AtomgitPullView): void {
 }
 /**
  * Builds idempotent outbound notices for IM conversations when a ticket ends with its merge request, selecting the
- * last-closed merge request it opened, else the last one it followed.
+ * last-closed merge request it opened, else the last one it followed. A merge in a fork whose account names an upstream
+ * repository also says where a person submits the change.
  */
-export function atomgitPullEndNotices(ticket: Ticket, request: string, repository: string): OutboundMessage[] {
+export function atomgitPullEndNotices(ticket: Ticket, request: string, account: Pick<AtomgitAccount, 'repository' | 'branch' | 'upstream'>): OutboundMessage[] {
   const outcome = ticket.ended?.outcome
   const follows = (ticket.follows ?? []).filter(item => item.closed && pullNumber(item.thread) !== undefined)
   const latest = (items: Follow[]) => items.sort((a, b) => b.closed!.at.localeCompare(a.closed!.at))[0]
   const follow = latest(follows.filter(item => item.own)) ?? latest(follows)
   if ((outcome !== 'merged' && outcome !== 'closed') || !follow) return []
   const number = pullNumber(follow.thread)!
-  const url = atomgitPage(repository, number, true)
+  const url = atomgitPage(account.repository, number, true)
   const chinese = /\p{Script=Han}/u.test(request) && !/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(request)
-  const text = chinese
+  const owner = account.repository.split('/')[0] ?? ''
+  const hint = outcome === 'merged' && account.upstream
+    ? chinese
+      ? `\n\n要提上游：在 [${account.upstream}](${atomgitMergeRequestList(account.upstream)}) 新建合并请求，源分支选 \`${owner}:${account.branch}\`。`
+      : `\n\nTo submit it upstream, open a merge request in [${account.upstream}](${atomgitMergeRequestList(account.upstream)}) from \`${owner}:${account.branch}\`.`
+    : ''
+  const text = (chinese
     ? outcome === 'merged' ? `[合并请求 !${number}](${url}) 已合并。` : `[合并请求 !${number}](${url}) 已关闭，未合并。`
-    : outcome === 'merged' ? `[merge request !${number}](${url}) has merged.` : `[merge request !${number}](${url}) was closed without merging.`
+    : outcome === 'merged' ? `[merge request !${number}](${url}) has merged.` : `[merge request !${number}](${url}) was closed without merging.`) + hint
   // AtomGit timelines already show the merge or closure, so AtomGit channels are skipped.
   return ticket.channels.filter(channel => channel.source !== SOURCE).map(channel => ({
     id: key('mr-terminal', String(number), channel.source, JSON.stringify(channel.address), outcome), channel, text, kind: 'notice', ticketId: ticket.id }))

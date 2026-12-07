@@ -89,7 +89,7 @@ The default instructions allow auto-merge only for a pull request opened for the
 
 Reviews without a body, such as approvals, also arrive as Triggers and can wake an Executor waiting for review. These instructions govern the agent, not GitHub's merge rules. To enforce approvals, require them in branch protection and dismiss stale approvals. Omit the merge CLI or remove the auto-merge paragraph to require manual merging.
 
-A Ticket from a chat Source, such as Feishu, hosts no code of its own: its work lands on the deployment's code forge, which is AtomGit when that Source is configured. Its merge request is opened, read and watched there, and a person merges it, because AtomGit has no auto-merge.
+A Ticket from a chat Source, such as Feishu, hosts no code of its own: its work lands on the deployment's code forge, which is AtomGit when that Source is configured. Its merge request is opened, read and watched there, and a person merges it, because AtomGit has no auto-merge. When that repository is a fork whose account names an upstream repository, the end notice of a merged merge request says where a person submits the change upstream; the reminder is text only, and nothing opens an upstream merge request by itself.
 
 ## How a Ticket ends
 

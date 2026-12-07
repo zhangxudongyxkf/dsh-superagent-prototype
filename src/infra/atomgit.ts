@@ -117,6 +117,8 @@ export class Atomgit {
 /** Issue and pull-request web pages, built from the repository because list and detail payloads may omit URLs. */
 export const atomgitPage = (repository: string, number: number | string, pull = false): string =>
   `${ATOMGIT_WEB}/${repository}/${pull ? 'merge_requests' : 'issues'}/${number}`
+/** A repository's merge-request list, where a person opens a merge request from a fork's branch. */
+export const atomgitMergeRequestList = (repository: string): string => `${ATOMGIT_WEB}/${repository}/merge_requests`
 /** The pre-merge ref AtomGit exposes per pull request, analogous to GitHub's `refs/pull/<n>/head`. */
 export const atomgitPullHead = (number: number | string): string => `refs/merge-requests/${number}/head`
 /** Client for the deployment's AtomGit account, aborting with the Commands instance (and `signal` when given). */

@@ -5,16 +5,17 @@ import { SourceRegistry } from '../src/sources/registry.ts'
 import { Store } from '../src/app/store.ts'
 import { CliError, Commands } from '../src/infra/commands.ts'
 import { HealthBoard } from '../src/infra/health.ts'
-import { testDeployment } from './fixtures/deployment.ts'
+import { testDeployment, testMachine } from './fixtures/deployment.ts'
 import { SettingsSchema, settingsPolicy } from '../src/policy.ts'
 import { sourceContextOf, type SourceContextDeps } from '../src/app/source-context.ts'
 import { apply as applyAtomgit, atomgitKind, pollRound } from '../src/sources/atomgit.ts'
 import { atomgitChecks, atomgitThreadContext, readAtomgit } from '../src/sources/atomgit-read.ts'
+import { atomgitPullEndNotices } from '../src/sources/atomgit-pull.ts'
 import { sendAtomgit } from '../src/sources/atomgit-channel.ts'
 import { atomgitAddress, commentTrigger, CommentSchema, IssueSchema, issueTrigger } from '../src/sources/atomgit-trigger.ts'
 import { SetupError, type SetupProblem } from '../src/setup.ts'
-import type { AtomgitAccount } from '../src/deployment.ts'
-import { mkdtempSync } from 'node:fs'
+import { resolveAtomgit, type AtomgitAccount } from '../src/deployment.ts'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { credentialHelper, workerAtomgitCli, workerBin, workerGitConfig, writeEnvironment } from '../src/infra/environment.ts'
@@ -278,5 +279,39 @@ describe('atomgit source', () => {
     const sources = new SourceRegistry(() => store.settings())
     sources.register(atomgitKind)
     expect(sources.instance('atomgit')).toMatchObject({ enabled: true, config: { repository: REPOSITORY } })
+  })
+  it('names the upstream repository in the notice of a merged fork, and only then', () => {
+    const h = host()
+    h.store.tickets.save({ id: 't1', title: 'fix', decisionId: 'd1',
+      mandate: { strength: 'explicit', policyVersion: '', basis: { via: 'addressed', addressed: 'direct' }, actor: { source: 'feishu', id: 'ou_alice' }, scope: 'fix it' },
+      channels: [{ source: 'feishu', thread: 'feishu:oc_team', address: { chatId: 'oc_team', messageId: 'om_1' } }],
+      assignments: [{ id: 'a1', state: 'ended', createdAt: '' }], inputs: [], undelivered: [], createdAt: '', updatedAt: '',
+      execution: { name: 'fix-1', directory: '/tmp/fix-1', assignment: 'fix it' },
+      origin: { triggerId: 'x', triggerIds: ['x'] },
+      follows: [{ thread: 'atomgit:mr:12', own: true, closed: { at: '2026-12-07T00:00:00Z', outcome: 'merged' } }],
+      ended: { at: '2026-12-07T00:00:00Z', by: 'executor', outcome: 'merged' } })
+    const ticket = h.store.tickets.get('t1')!
+    const account = { repository: REPOSITORY, branch: 'master', upstream: 'HMAgent/GameAgentDemo' }
+    const [notice] = atomgitPullEndNotices(ticket, '把这个修一下', account)
+    expect(notice!.text).toContain('要提上游')
+    expect(notice!.text).toContain('https://atomgit.com/HMAgent/GameAgentDemo/merge_requests')
+    expect(notice!.text).toContain('`soul_like:master`')
+    // No upstream configured, or the merge request closed without merging: no such line.
+    expect(atomgitPullEndNotices(ticket, '把这个修一下', { repository: REPOSITORY, branch: 'master' })[0]!.text).not.toContain('要提上游')
+    h.store.tickets.save({ ...ticket, ended: { ...ticket.ended!, outcome: 'closed' } })
+    expect(atomgitPullEndNotices(h.store.tickets.get('t1')!, '把这个修一下', account)[0]!.text).not.toContain('要提上游')
+    h.store.close()
+  })
+  it('carries the configured upstream repository in the resolved account, but not when it is the repository itself', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'atomgit-upstream-'))
+    const tokenFile = join(dir, 'atomgit-token')
+    writeFileSync(tokenFile, 'tok')
+    stub({ '/api/v5/user': { login: 'soul_like', id: '1' }, [REPO]: { full_name: REPOSITORY, default_branch: 'master' },
+      [`${REPO}/collaborators/self-permission`]: { role_info: { access_level: 40 } } })
+    const machine = testMachine({ stateDir: dir })
+    const signal = new AbortController().signal
+    expect(await resolveAtomgit(machine, { repository: REPOSITORY, upstream: 'HMAgent/GameAgentDemo', tokenFile }, signal))
+      .toMatchObject({ repository: REPOSITORY, upstream: 'HMAgent/GameAgentDemo' })
+    expect(await resolveAtomgit(machine, { repository: REPOSITORY, upstream: REPOSITORY, tokenFile }, signal)).not.toHaveProperty('upstream')
   })
 })
