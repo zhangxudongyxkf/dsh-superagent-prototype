@@ -1,0 +1,31 @@
+tests/atomgit.spec.ts
+  s_555cb8eee59eb7::t_145bddd60bd38f 283-289
+src/deployment.ts
+  s_555cb8eee59eb7::t_a79218d71d75cc 57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "5.30.12",
+  "base_commit_sha": "46a6b4623054a10ecdbfb0a75e29b5cfdf99fd1d",
+  "prompts": {},
+  "humans": {
+    "h_29927b9d70e3ed": {
+      "author": "soul_like <zhangxudong59@h-partners.com>"
+    }
+  },
+  "sessions": {
+    "s_555cb8eee59eb7": {
+      "agent_id": {
+        "tool": "deepseek-harness",
+        "id": "session-66a85b75-2571-4344-a252-c79da2cc63f3",
+        "model": "volcengine/deepseek-v4.1-flash"
+      },
+      "human_author": "soul_like <zhangxudong59@h-partners.com>",
+      "custom_attributes": {
+        "stats_models": {"volcengine/deepseek-v4.1-flash":{"additions":8,"deletions":1}},
+        "stats_total_additions": 8,
+        "stats_total_deletions": 1
+      }
+    }
+  }
+}
