@@ -280,6 +280,13 @@ describe('atomgit source', () => {
     sources.register(atomgitKind)
     expect(sources.instance('atomgit')).toMatchObject({ enabled: true, config: { repository: REPOSITORY } })
   })
+  it('accepts the empty target branch its own default writes back', () => {
+    // The settings view and the Source registry parse the configuration again after defaults are filled in, so the default must parse.
+    const config = atomgitKind.schema.parse({ repository: REPOSITORY })
+    expect(config.base).toBe('')
+    expect(atomgitKind.schema.parse(config)).toMatchObject({ base: '' })
+    expect(atomgitKind.schema.parse({ repository: REPOSITORY, base: 'feat/memory' }).base).toBe('feat/memory')
+  })
   it('names the upstream repository in the notice of a merged fork, and only then', () => {
     const h = host()
     h.store.tickets.save({ id: 't1', title: 'fix', decisionId: 'd1',

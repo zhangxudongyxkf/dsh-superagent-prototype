@@ -54,7 +54,7 @@ export const FeishuBotSchema = z.object({ cli: z.string().trim().default('') })
  */
 export const AtomgitSourceSchema = z.object({
   repository: z.string().trim().regex(/^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)?$/, 'owner/name').default(''),
-  base: z.string().trim().regex(/^(?!-)(?!.*\.\.)[A-Za-z0-9._/-]+$/, 'a branch name').default(''),
+  base: z.string().trim().regex(/^(?!-)(?!.*\.\.)([A-Za-z0-9._/-]+)?$/, 'a branch name').default(''),
   upstream: z.string().trim().regex(/^([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)?$/, 'owner/name').default(''),
   tokenFile: z.string().trim().default(''),
 })
