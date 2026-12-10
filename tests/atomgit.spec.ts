@@ -11,6 +11,7 @@ import { sourceContextOf, type SourceContextDeps } from '../src/app/source-conte
 import { apply as applyAtomgit, atomgitKind, pollRound } from '../src/sources/atomgit.ts'
 import { atomgitChecks, atomgitThreadContext, readAtomgit } from '../src/sources/atomgit-read.ts'
 import { atomgitPullEndNotices } from '../src/sources/atomgit-pull.ts'
+import { ignoreBase, syncBase } from '../src/sources/atomgit-base.ts'
 import { sendAtomgit } from '../src/sources/atomgit-channel.ts'
 import { atomgitAddress, commentTrigger, CommentSchema, IssueSchema, issueTrigger } from '../src/sources/atomgit-trigger.ts'
 import { SetupError, type SetupProblem } from '../src/setup.ts'
@@ -78,6 +79,43 @@ function host(overrides: Partial<SourceContextDeps> = {}, options: { register?: 
 const contexts = (h: ReturnType<typeof host>) => ({ commands: h.commands } as const)
 /** AtomGit pages a bare array, so a stubbed list answers items on page 1 and nothing after it. */
 const firstPage = (request: Request): boolean => (request.search.get('page') ?? '1') === '1'
+
+const UPSTREAM = 'HMAgent/GameAgentDemo'
+const UPSTREAM_REPO = `/api/v5/repos/${UPSTREAM}`
+const forkAccount: AtomgitAccount = { ...account, base: 'feat/memory-episode', upstream: UPSTREAM }
+const BASE = { repository: REPOSITORY, base: 'feat/memory-episode', upstream: UPSTREAM, notifyChat: 'oc_dong' }
+/** The routes a poll needs for the base sync: the upstream repository and its default branch's head. */
+const baseRoutes = () => ({
+  [`${REPO}/issues`]: [], [`${REPO}/issues/comments`]: [], [`${REPO}/pulls`]: [],
+  [UPSTREAM_REPO]: { full_name: UPSTREAM, default_branch: 'main' }, [`${UPSTREAM_REPO}/branches/main`]: { name: 'main', commit: { id: 'upstream-head' } },
+})
+/**
+ * A git stub for the base sync: the target branch is two commits behind the upstream branch, which is not a fast-forward.
+ * `contains` makes the target branch already contain the upstream head, `forward` makes it an ancestor, `conflict` makes the merge conflict.
+ */
+const baseGit = (options: { contains?: boolean; forward?: boolean; conflict?: boolean } = {}) => async (args: string[]): Promise<string> => {
+  if (args[0] === 'rev-parse') return args[1] === 'refs/dsh-base/fork' ? 'base-head\n' : 'upstream-head\n'
+  if (args[0] === 'merge-base') {
+    if (args[2] === 'refs/dsh-base/upstream' ? options.contains : options.forward) return ''
+    throw new CliError('not an ancestor', undefined, 1)
+  }
+  if (args[0] === 'rev-list') return '2\n'
+  if (args[0] === 'log') return 'aaa1111 first\nbbb2222 second\n'
+  if (args[0] === 'merge-tree') { if (options.conflict) throw new CliError('CONFLICT', undefined, 1); return 'merged-tree\n' }
+  return args.includes('commit-tree') ? 'merge-sha\n' : ''
+}
+/** A host whose account names a target branch and an upstream, and whose git and lark-cli are stubs. */
+function baseHost(config: Record<string, unknown> = BASE, git = vi.fn(baseGit())) {
+  const deployment = testDeployment({ atomgit: forkAccount, stateDir: mkdtempSync(join(tmpdir(), 'atomgit-base-state-')) })
+  const lark = vi.fn(async (args: string[]) => ({}))
+  const h = host({ deployment, commands: { deployment, signal: new AbortController().signal, git, lark } as unknown as Commands }, { config })
+  return { h, git, lark }
+}
+/** The text of the one message a stubbed lark-cli was asked to send. */
+const sentText = (lark: ReturnType<typeof baseHost>['lark']): string => {
+  const args = lark.mock.calls[0]![0]
+  return args[args.indexOf('--markdown') + 1]!
+}
 
 describe('atomgit source', () => {
   it('translates issues, comments and merge requests into triggers with kind-scoped threads', () => {
@@ -324,5 +362,58 @@ describe('atomgit source', () => {
     expect(await resolveAtomgit(machine, { repository: REPOSITORY, upstream: REPOSITORY, tokenFile }, signal))
       .toMatchObject({ branch: 'master', base: 'master' })
     expect(await resolveAtomgit(machine, { repository: REPOSITORY, upstream: REPOSITORY, tokenFile }, signal)).not.toHaveProperty('upstream')
+  })
+  it('announces once that the target branch is behind the upstream default branch, and merges it in on request', async () => {
+    const { h, git, lark } = baseHost()
+    stub(baseRoutes())
+    await pollRound(h.ctx, new AbortController().signal)
+    const [sent] = lark.mock.calls[0]!
+    expect(sent.slice(0, 4)).toEqual(['im', '+messages-send', '--chat-id', 'oc_dong'])
+    expect(sentText(lark)).toContain('feat/memory-episode 落后 2 个提交')
+    expect(h.store.get(KV.atomgit.base)).toMatchObject({ upstream: 'upstream-head', behind: 2, clean: true, notified: true })
+    // The same upstream head is not announced again.
+    await pollRound(h.ctx, new AbortController().signal)
+    expect(lark).toHaveBeenCalledTimes(1)
+    // On request the upstream branch is merged into the target branch and pushed as one merge commit.
+    expect(await syncBase(h.ctx)).toEqual({ status: 'merged', sha: 'merge-sha', fastForward: false })
+    const commit = git.mock.calls.map(([args]) => args).find(args => args.includes('commit-tree'))!
+    expect(commit.slice(4, 11)).toEqual(['commit-tree', 'merged-tree', '-p', 'base-head', '-p', 'upstream-head', '-F'])
+    expect(git.mock.calls.at(-1)![0]).toEqual(['push', '--quiet', `https://atomgit.com/${REPOSITORY}.git`, 'merge-sha:refs/heads/feat/memory-episode'])
+    // A person may leave it until upstream moves again.
+    expect(ignoreBase(h.ctx)).toMatchObject({ ignored: true })
+    h.store.close()
+  })
+  it('fast-forwards the target branch when it is an ancestor of the upstream branch', async () => {
+    const { h, git } = baseHost(BASE, vi.fn(baseGit({ forward: true })))
+    stub(baseRoutes())
+    expect(await syncBase(h.ctx)).toEqual({ status: 'merged', sha: 'upstream-head', fastForward: true })
+    expect(git.mock.calls.at(-1)![0]).toEqual(['push', '--quiet', `https://atomgit.com/${REPOSITORY}.git`, 'refs/dsh-base/upstream:refs/heads/feat/memory-episode'])
+    h.store.close()
+  })
+  it('pushes nothing when the target branch conflicts with upstream, and says so', async () => {
+    const { h, git, lark } = baseHost(BASE, vi.fn(baseGit({ conflict: true })))
+    stub(baseRoutes())
+    await pollRound(h.ctx, new AbortController().signal)
+    expect(sentText(lark)).toContain('有冲突')
+    expect(await syncBase(h.ctx)).toEqual({ status: 'conflict' })
+    expect(git.mock.calls.map(([args]) => args).some(args => args[0] === 'push')).toBe(false)
+    h.store.close()
+  })
+  it('merges upstream into the target branch by itself when the switch is on', async () => {
+    const { h, git, lark } = baseHost({ ...BASE, autoSyncBase: true })
+    stub(baseRoutes())
+    await pollRound(h.ctx, new AbortController().signal)
+    expect(git.mock.calls.map(([args]) => args).some(args => args[0] === 'push')).toBe(true)
+    expect(sentText(lark)).toContain('已自动')
+    h.store.close()
+  })
+  it('says nothing when the target branch already contains the upstream head', async () => {
+    const { h, lark } = baseHost(BASE, vi.fn(baseGit({ contains: true })))
+    stub(baseRoutes())
+    await pollRound(h.ctx, new AbortController().signal)
+    expect(lark).not.toHaveBeenCalled()
+    expect(h.store.get(KV.atomgit.base)).toMatchObject({ behind: 0 })
+    expect(await syncBase(h.ctx)).toEqual({ status: 'up-to-date' })
+    h.store.close()
   })
 })

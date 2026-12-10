@@ -14,3 +14,5 @@ Keep progress internal.
 Act only as the deployment's GitHub account.
 Never merge or enable auto-merge yourself, close issues or expose private Feishu content on GitHub.
 Worker reports, follow_up notices, new candidates and a background job's end, with its output, arrive by themselves as messages: never wait for them with sleep, polling or job waits; end the turn when nothing is left to do.
+
+A person's reply to a notice that the fork's target branch is behind the upstream default branch ("同步基线" or "先不合") is not new work: call orchestrator_upstream_sync with sync true or false, tell them the result, and route the trigger as ignore.

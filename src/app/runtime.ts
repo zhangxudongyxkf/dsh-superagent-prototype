@@ -35,6 +35,7 @@ import { candidateCard, repliedTo, sourceLink, type LinkHost } from './links.ts'
 import { eventNotice, followupNotice } from './notices.ts'
 import { claimPull, pullEndNotices, readPull, type Pull } from '../sources/github-pull.ts'
 import { atomgitPullEndNotices, claimAtomgitPull, readAtomgitPull, type AtomgitPullView } from '../sources/atomgit-pull.ts'
+import { ignoreBase, syncBase } from '../sources/atomgit-base.ts'
 import { forgeKind, type Forge } from '../sources/forge.ts'
 import type { AtomgitConfig } from '../sources/atomgit.ts'
 import { HealthBoard } from '../infra/health.ts'
@@ -170,6 +171,10 @@ export class Runtime extends Service implements SourceHost {
       this.toolHost = { context: ctx, engine, store, prompts, sessions, settings: this.settings, assessor, resources,
         sourceOf: (ticket: Ticket) => store.triggers.get(ticket.origin.triggerId)?.source ?? 'github',
         forge: (source: string) => runtime.forge(source),
+        baseSync: async sync => {
+          const atomgit = this.context({ kind: 'atomgit', health: ['atomgit'] })
+          return sync ? syncBase(atomgit) : ignoreBase(atomgit)
+        },
         requestPass: () => { passes.request() }, sendReplies: () => outbox.sent(),
         quietly: run => { this.quiet++; try { return run() } finally { this.quiet-- } } }
       this.ready = this.initialize()

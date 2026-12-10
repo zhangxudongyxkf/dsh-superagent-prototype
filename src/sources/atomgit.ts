@@ -14,6 +14,7 @@ import type { Localized, SourceKind } from './kind.ts'
 import { atomgitLink, sendAtomgit } from './atomgit-channel.ts'
 import { atomgitChecks, atomgitThreadContext } from './atomgit-read.ts'
 import { atomgitPullsOf, observeAtomgitPull, readAtomgitPull, type AtomgitPullView } from './atomgit-pull.ts'
+import { watchBase } from './atomgit-base.ts'
 import { ciCounts, ciFact, ciFailures, ciSummary } from './ci.ts'
 import { atomgitThread, branchCiTrigger, ciTrigger, commentTrigger, CommentSchema, IssueSchema, issueTrigger, PullCommentSchema, pullTrigger, PullSchema, SOURCE }
   from './atomgit-trigger.ts'
@@ -24,6 +25,8 @@ const AtomgitConfigSchema = AtomgitSourceSchema.extend({
   failuresBeforeError: z.number().int().min(1).max(20).default(3),
   observeIssues: z.boolean().default(false), observePulls: z.boolean().default(false), observeComments: z.boolean().default(false),
   observeCi: z.boolean().default(false),
+  notifyChat: z.string().trim().default(''),
+  autoSyncBase: z.boolean().default(false),
 }).strict()
 export type AtomgitConfig = z.infer<typeof AtomgitConfigSchema>
 const OBSERVED = { issues: 'observeIssues', pulls: 'observePulls', comments: 'observeComments', ci: 'observeCi' } as const
@@ -48,6 +51,10 @@ export const atomgitKind: SourceKind<AtomgitConfig> = {
       hint: { zh: '智能体开的合并请求合入这个分支，工单也从它上面开新分支，例如 fork 的 feat/memory；留空用仓库默认分支。这个分支要先存在。', en: 'Merge requests the agent opens target this branch, and tickets branch from it, such as a fork\'s feat/memory; empty uses the repository\'s default branch. The branch must exist first.' } },
     { key: 'upstream', type: 'text', pattern: '[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', label: { zh: '上游仓库', en: 'Upstream repository' },
       hint: { zh: '写作 owner/name，例如 HMAgent/GameAgentDemo。合并请求合并后，群里的通知会提示到这里提上游；留空则不提示。', en: 'Written owner/name, such as HMAgent/GameAgentDemo. After a merge request merges, the chat notice names it as where to submit the change upstream; empty turns the reminder off.' } },
+    { key: 'notifyChat', type: 'text', label: { zh: '目标分支落后时通知的飞书会话', en: 'Feishu chat told when the target branch falls behind' },
+      hint: { zh: '上游默认分支前进、目标分支落后时，往这个会话发一条提醒，填会话的 chat id，例如 oc_…。留空不提醒。', en: 'The chat, by chat id such as oc_…, that is told when the target branch falls behind the upstream default branch. Empty sends nothing.' } },
+    { key: 'autoSyncBase', type: 'switch', label: { zh: '自动把上游合入目标分支', en: 'Merge upstream into the target branch automatically' },
+      hint: { zh: '打开后，上游默认分支前进且能干净合入时，直接合入并推送到目标分支，不再询问；有冲突时只通知。', en: 'When on, a new upstream default branch commit that merges cleanly is merged into the target branch and pushed without asking; a conflict is only announced.' } },
     { key: 'tokenFile', type: 'text', label: { zh: '访问令牌文件', en: 'Token file' },
       hint: { zh: '保存个人访问令牌的文件的绝对路径；留空用 <stateDir>/atomgit-token。令牌不进入设置库，也不进入执行环境。', en: 'Absolute path of the file that holds the personal access token; empty uses <stateDir>/atomgit-token. The token enters neither the settings store nor the execution environment.' } },
     { key: 'account', type: 'fact', label: { zh: '当前账号', en: 'Current account' } },
@@ -172,8 +179,9 @@ function account(ctx: SourceContext): AtomgitAccount {
   return resolved
 }
 /**
- * One polling round: new Issues, new Issue comments, new merge requests, then the subscribed Threads.
- * Each step fails independently so the others still run; a read that fails is retried next round from the same cursor.
+ * One polling round: the upstream default branch against the target branch, new Issues, new Issue comments, new merge
+ * requests, then the subscribed Threads. Each step fails independently so the others still run; a read that fails is
+ * retried next round from the same cursor.
  */
 export async function pollRound(ctx: SourceContext, signal?: AbortSignal): Promise<void> {
   const round = newRound(signal)
@@ -181,6 +189,7 @@ export async function pollRound(ctx: SourceContext, signal?: AbortSignal): Promi
     if (stopped(ctx, round)) return
     try { await run() } catch (error) { if (!stopped(ctx, round)) round.failures.push(`${label}: ${String(error)}`) }
   }
+  await step('base sync', () => watchBase(ctx))
   await step('issues', () => pollIssues(ctx, round))
   await step('comments', () => pollComments(ctx, round))
   await step('merge requests', () => pollPulls(ctx, round))

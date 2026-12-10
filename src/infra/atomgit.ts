@@ -52,6 +52,9 @@ function errorMessage(text: string, status: number): string {
   return trimmed(text || `HTTP ${status}`)
 }
 
+/** Path under `repos/<owner>/<repo>/` for any repository, such as the upstream one; `relative` is empty for the repository itself. */
+export const atomgitRepoPath = (repository: string, relative = ''): string => `${PREFIX}/repos/${repository}${relative ? `/${relative}` : ''}`
+
 /**
  * Calls the AtomGit REST API as the deployment's account.
  * Every non-2xx answer becomes a `CliError` carrying the HTTP status as `code`, which channels and pollers inspect
@@ -63,7 +66,7 @@ export class Atomgit {
   get repository(): string { return this.options.account.repository }
   private get origin(): string { return this.options.origin ?? ATOMGIT_API }
   /** Path under `repos/<owner>/<repo>/`; `relative` is empty for the repository itself. */
-  repo(relative = ''): string { return `${PREFIX}/repos/${this.repository}${relative ? `/${relative}` : ''}` }
+  repo(relative = ''): string { return atomgitRepoPath(this.repository, relative) }
   /** Path under `repos/<owner>/`; issue creation and update are owner-scoped and name the repository in the body. */
   owner(relative: string): string { return `${PREFIX}/repos/${this.repository.split('/')[0]}/${relative}` }
   private url(path: string, query: Query = {}): string {

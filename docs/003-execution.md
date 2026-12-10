@@ -91,6 +91,8 @@ Reviews without a body, such as approvals, also arrive as Triggers and can wake 
 
 A Ticket from a chat Source, such as Feishu, hosts no code of its own: its work lands on the deployment's code forge, which is AtomGit when that Source is configured. Its merge request is opened, read and watched there, and a person merges it, because AtomGit has no auto-merge. Merge requests target the branch the account names as its base, the repository's default branch by default: a fork can keep `master` as a mirror of upstream and land work on a long-lived `feat/…` branch instead, and the ticket's own branch starts from that base. When that repository is a fork whose account names an upstream repository, the end notice of a merged merge request says which branch to submit the change from and where; the reminder is text only, and nothing opens an upstream merge request by itself.
 
+The Source also watches the upstream default branch against the target branch. When the target branch falls behind, it tells the configured Feishu chat once per upstream head. A person's reply reaches the main Session, which answers it with `orchestrator_upstream_sync`: `sync` merges the upstream branch into the target branch and pushes it, as a fast-forward or, when the merge is clean, as a merge commit; `ignore` leaves it until upstream moves again. With the Source's `autoSyncBase` switch on, a clean merge is pushed without asking. A conflict is only announced.
+
 ## How a Ticket ends
 
 - **Ready without a pull request:** a `ready` Report ends the Ticket as completed.

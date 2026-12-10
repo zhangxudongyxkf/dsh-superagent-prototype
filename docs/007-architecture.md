@@ -377,6 +377,7 @@ Some generic modules still refer directly to GitHub or Feishu:
 | `src/sources/atomgit.ts` | The AtomGit (GitCode) kind and plugin entry, exported as `./atomgit-watch`: a poll round of new Issues, the comment stream, merge requests, the merge requests open tickets follow, and subscribed Threads |
 | `src/sources/atomgit-trigger.ts` | AtomGit Issues, comments and merge requests as Triggers, with Thread ids that carry `issue:` or `mr:` because the two number sequences are independent, and AtomGit addresses |
 | `src/sources/atomgit-pull.ts` | The AtomGit merge-request rules: which ones a Ticket follows (`claimAtomgitPull`, `observeAtomgitPull`), the closes it reports to the Engine, and `atomgitPullEndNotices`, which also names the configured upstream repository of a merged fork |
+| `src/sources/atomgit-base.ts` | The target branch against the upstream default branch: `watchBase` measures an upstream head it has not examined and announces a target branch that falls behind it, `syncBase` merges the upstream branch into the target branch and pushes it, and `ignoreBase` leaves one upstream head alone |
 | `src/sources/atomgit-channel.ts` | The AtomGit Channel: Issue comments and merge-request discussion replies, `sent` or `gone`, and the marker that keeps a retry from posting twice |
 | `src/sources/atomgit-read.ts` | The `atomgit/` reads of an Issue's or merge request's conversation by page, of one review discussion, and of a merge request's workflow runs as CI; `atomgitThreadContext` |
 | `src/sources/ci.ts` | CI snapshots and their summaries, counts and thread facts, shared by GitHub's check runs and AtomGit's workflow runs |
@@ -500,7 +501,7 @@ Nothing deletes old records yet, so these grow without bound: the `trigger`, `di
 
 ### Main Session tools
 
-The main Session has 14 application tools:
+The main Session has 15 application tools:
 
 | Purpose | Tools |
 | --- | --- |
@@ -509,6 +510,7 @@ The main Session has 14 application tools:
 | Re-evaluate | `orchestrator_trigger_requeue` |
 | Assess proactive work | `orchestrator_eval`, `orchestrator_eval_read`, `orchestrator_eval_decide` |
 | Communicate and unsubscribe | `orchestrator_reply`, `orchestrator_thread_unsubscribe` |
+| Sync the target branch | `orchestrator_upstream_sync` |
 | Configure | `orchestrator_settings_save`, `orchestrator_policy_sync`, `orchestrator_prompts_save` |
 
 `orchestrator_route` accepts 1–20 decisions in order. Each accept, attach, stop or ignore runs as a separate Engine command. It also permits ignoring an inferred candidate directly from its card. `orchestrator_ticket_note` sends a fact as context, not authority.

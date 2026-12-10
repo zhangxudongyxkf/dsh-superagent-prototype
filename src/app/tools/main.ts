@@ -26,6 +26,8 @@ export interface MainToolsHost {
   readonly settings: Pick<Settings, 'view' | 'block' | 'save' | 'pause' | 'sync'>
   readonly assessor: Pick<MasterAssessor, 'context' | 'read' | 'decide'>
   readonly resources: ResourceHost
+  /** Answers a person's reply to a notice that the fork's target branch is behind the upstream default branch. */
+  baseSync(sync: boolean): Promise<unknown>
   /** Schedules a pass to carry out work queued by an Engine command (such as an Eval or ticket resume). */
   requestPass(): void
   sendReplies(): Promise<void>
@@ -274,6 +276,12 @@ export function mainTools(host: MainToolsHost, agent: Agent): Tool[] {
           .map(item => item.name ?? item.id)
         return { source: args.source, allowed: after.length, added: names(after, before), removed: names(before, after) }
       },
+    }),
+    tool({
+      name: 'orchestrator_upstream_sync',
+      description: 'Answer a person\'s reply to a notice that the fork\'s target branch is behind the upstream default branch: with sync true it merges the upstream branch into the target branch and pushes it, with false it leaves it until upstream moves again. Use it only for that reply; it merges nothing else.',
+      schema: z.object({ sync: z.boolean().describe('true merges the upstream default branch into the target branch and pushes it; false leaves it until upstream moves again.') }).strict(),
+      execute: async args => host.baseSync(args.sync),
     }),
     tool({
       name: 'orchestrator_prompts_save',
