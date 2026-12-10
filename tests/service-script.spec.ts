@@ -84,6 +84,12 @@ it('takes no `dsh plugin` command of the profile for its service', async () => {
     `${service} node node /opt/my tools/dsh --profile superagent --no-open`)
   expect(await status('superagent')).toMatchObject({ pids: [service] })
 })
+it('finds the service process when Node reports its main thread rather than `node` as the command name', async () => {
+  const pid = sleeper()
+  // Node 24 and later print `MainThread` in `ucomm`; only the command line still names the interpreter.
+  processes(`${pid} MainThread node /opt/my tools/dsh --profile superagent --no-open`)
+  expect(await status('superagent')).toMatchObject({ pids: [pid] })
+})
 it('records the service PID at start, and still refuses a second instance the scan finds', async () => {
   const url = await answering()
   const pid = sleeper()

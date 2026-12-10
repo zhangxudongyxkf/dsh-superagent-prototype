@@ -45,10 +45,10 @@ export function DeploymentPage({ setup, form, accounts: showAccounts }: { setup:
       return { revision: revision + 1, restarting: false }
     } })
   const accounts = setup.accounts
-  // Remote browsers (`memory` mode) are read-only; `unavailable` indicates `dsh-superagent` is still starting.
-  const readOnlyHint = !form ? t('deploymentNoForms') : snapshot?.mode === 'memory' ? t('deploymentReadOnly')
-    : snapshot?.status === 'loading' ? t('loading') : snapshot?.status === 'unavailable' ? t('deploymentUnavailable')
-    : !editable ? t('deploymentReadOnly') : undefined
+  // DSH 0.2.3 states a form's access through `status` and `writable` alone: `unavailable` means `dsh-superagent` is still
+  // starting, and a served form that refuses writes is that of a browser that may only read.
+  const readOnlyHint = !form ? t('deploymentNoForms') : snapshot?.status === 'loading' ? t('loading')
+    : snapshot?.status === 'unavailable' ? t('deploymentUnavailable') : !editable ? t('deploymentReadOnly') : undefined
   const limit = (key: typeof MACHINE_LIMITS[number], label: string) => <Field label={label}>
     <Input type="number" min={LIMITS[key].min} max={LIMITS[key].max} step={1} value={draft.value[key]} disabled={!editable}
       onChange={event => draft.edit({ ...draft.value, [key]: event.target.value })} />

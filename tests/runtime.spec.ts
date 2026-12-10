@@ -1059,7 +1059,7 @@ it('passes team text with template braces to every Session literally, without re
   const { sessionId } = await acceptedTicket()
   for (const id of [runtime.masterId, sessionId]) {
     const section = sections.get(id)!
-    const text = renderPrompt({ sections: [{ name: section.name, text: section.text({}), interpolate: section.interpolate }], contexts: [], tools: [], variables: {} })
+    const text = renderPrompt({ sections: [{ order: 0, name: section.name, text: section.text({}), interpolate: section.interpolate }], contexts: [], systemUpdates: () => [], tools: [], variables: {} })
     expect(text).toContain(delivery)
   }
 })

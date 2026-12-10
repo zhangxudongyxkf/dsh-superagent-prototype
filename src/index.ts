@@ -5,7 +5,9 @@ import { Runtime } from './app/runtime.ts'
 import { Config, machineOf, type DeploymentConfig } from './deployment.ts'
 
 export const name = 'dsh-superagent'
-export const inject = ['agents', 'sessionController', 'sessionPersistence', 'workspaceRegistry', 'permissionPresets', 'tools', 'systemPrompt', 'skills', 'webServer', 'llm', 'subprocess']
+// `modelController`, `sessions`, and `sessionData` are read through the Host context: the model catalog moved to the
+// settings controller in DSH 0.2.3, and a Session's log is read from the Session store or Session data.
+export const inject = ['agents', 'sessionController', 'sessionPersistence', 'sessions', 'sessionData', 'modelController', 'workspaceRegistry', 'permissionPresets', 'tools', 'systemPrompt', 'skills', 'webServer', 'llm', 'subprocess']
 export { Config }
 export async function apply(ctx: Context, config: DeploymentConfig): Promise<void> {
   const machine = machineOf(config)
