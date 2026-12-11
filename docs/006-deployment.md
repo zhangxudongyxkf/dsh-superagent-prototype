@@ -22,7 +22,8 @@ Both presets run with `danger-full-access` as the operator's OS user and read me
 
 - Node.js 22.19+ or 24+, pnpm, git 2.32+, Python 3.8+ and tmux
 - GitHub CLI (`gh`) 2.48 or later. Source CLI fields must point to `gh` or `lark-cli` wrappers; the host relies on their subcommands and output formats.
-- A repository on github.com; GitHub Enterprise Server is not supported. To create a checkout per Ticket, keep a local clone from which the prepare command can add worktrees. Install `git-lfs` if that repository uses Git LFS.
+- A repository on github.com; GitHub Enterprise Server is not supported. To create a checkout per Ticket, keep a local clone from which the prepare command can add worktrees.
+- `git-lfs` on the host whenever any Ticket repository carries LFS filters. The worker git configuration sets `filter.lfs.required = true` (`worker-gitconfig`), so a missing `git-lfs` fails every checkout with `git-lfs filter-process: … not found` followed by `fatal: the remote end hung up unexpectedly`, even when the prepare command sets `GIT_LFS_SKIP_SMUDGE=1`. Install it for the operator's user; no root is needed.
 - A model provider configured for DeepSeek Harness. dsh-superagent uses the profile's default model unless the Eval or Execution settings name another.
 - For Feishu: `lark-cli` (tested with 1.0.90) and a Feishu or Lark app with a bot
 - For AtomGit (GitCode): a repository and a personal access token. The token needs `read_projects` to read the repository and the scopes its writes need (issues, pull requests, notes); the account must be able to push.
@@ -161,6 +162,34 @@ Each profile stores logs and control files under `.artifacts/`:
 
 Open the URL printed in the log, then choose **Superagent** in the sidebar.
 
+### Running under systemd
+
+On a host where the service must survive reboots and logouts, supervise it with a `systemd --user` unit instead of a bare tmux session. Two details decide whether it works:
+
+- `loginctl enable-linger <user>` must be set, otherwise the user manager stops every `--user` unit when the operator's last session ends. Without a TTY this looks like the service "randomly dying".
+- `EnvironmentFile=` does not accept shell syntax: `export FOO=bar` is ignored with an *Ignoring invalid environment assignment* warning in the journal. Write `FOO=bar`.
+
+```ini
+[Unit]
+Description=dsh-superagent (profile superagent)
+After=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=HOME=/home/me
+Environment=PATH=/home/me/.local/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=/home/me/.dsh/superagent.env
+WorkingDirectory=/home/me/src/dsh-superagent
+ExecStart=/home/me/src/dsh-superagent/scripts/dsh-superagent --profile superagent start
+ExecStop=/home/me/src/dsh-superagent/scripts/dsh-superagent --profile superagent stop
+
+[Install]
+WantedBy=default.target
+```
+
+`ExecStart` here is the same script, so the exit codes above still apply and the manual-stop marker still works. Because the unit is `Type=oneshot`, systemd tracks the script, not the tmux pane: if the DSH process dies, `Restart=` cannot recover it and `status` is the only signal. For a profile without this plugin, such as a plain Web profile, supervise `dsh --profile <name>` directly with `Type=simple` and `Restart=on-failure` instead; the script cannot check that profile because it reads `GET state` from this plugin.
+
 ### Hourly check
 
 Create the hourly check in the DeepSeek Harness profile you normally use, not in `superagent`. It must keep running when the agent service is down. Ask an agent in that profile to create an hourly schedule using this prompt, with the checkout path filled in:
@@ -185,6 +214,19 @@ Setup must succeed before polling or work starts. Overview lists missing require
    ```
 
    List personal CLIs, such as one signed in to your own account, as blocked commands.
+
+   For a Source other than GitHub (AtomGit, Feishu), branch on `DSH_SUPERAGENT_FORGE` instead of cloning per Ticket: keep one clone of the repository and let the prepare command fetch the base branch into a ref and add a worktree from it, so every Ticket still gets its own directory without a full clone. That clone must already exist; when it is missing, the prepare command fails with `fatal: cannot change to '<path>': No such file or directory`.
+
+   ```sh
+   case "$DSH_SUPERAGENT_FORGE" in
+     github) git -C /home/me/src/widgets fetch --no-tags "https://github.com/$DSH_SUPERAGENT_GITHUB_REPOSITORY.git" "${DSH_SUPERAGENT_GITHUB_PR_HEAD:-HEAD}:refs/dsh-superagent/$DSH_SUPERAGENT_TICKET" &&
+             git -C /home/me/src/widgets worktree add -b "agent/$DSH_SUPERAGENT_NAME" "$DSH_SUPERAGENT_DIR" "refs/dsh-superagent/$DSH_SUPERAGENT_TICKET" ;;
+     *)      git -C /home/me/src/widget-base fetch --no-tags --depth 1 "https://atomgit.com/$DSH_SUPERAGENT_ATOMGIT_REPOSITORY.git" "+${DSH_SUPERAGENT_ATOMGIT_BASE:-HEAD}:refs/dsh-superagent/$DSH_SUPERAGENT_TICKET" &&
+             git -C /home/me/src/widget-base worktree add -b "agent/$DSH_SUPERAGENT_NAME" "$DSH_SUPERAGENT_DIR" "refs/dsh-superagent/$DSH_SUPERAGENT_TICKET" ;;
+   esac
+   ```
+
+   A retry after a failed prepare can report `a branch named 'agent/…' already exists`, because the earlier attempt created the branch before failing. Delete that branch, or the leftover worktree, before retrying.
 4. **Prompts.** Set the team sections: the GitHub disclosure line, review bots, the commit author and the auto-merge condition.
 
 ### Management API

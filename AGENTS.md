@@ -6,59 +6,65 @@ DSH 默认只加载 `AGENTS.md` / `CLAUDE.md`，根目录的 `AGENT.md` 不会�
 
 ## 0. 三件最先记住的事
 
-1. **跑着的服务在 WSL，不在你打开的 Windows 目录。** 改 Windows 副本对线上没有任何影响。
-2. **运维只走 `scripts/dsh-superagent` 并读退出码**，不要 `kill` / `pkill` / `wsl --shutdown`。
+1. **跑着的服务在远端 `zxd-hmagent`，不在你打开的 Windows 目录，也不在本机 WSL 里。** 改前两份副本对线上都没有任何影响。
+2. **运维只走 `scripts/dsh-superagent` 并读退出码**（在远端执行），不要 `kill` / `pkill`。
 3. **结构级改动先给方案，等确认再动手**；全程中文，先给结论。
 
 ## 1. 两条路径
 
-| 用途 | 路径 |
+| 用途 | 位置 |
 | --- | --- |
+| 真正在跑的部署（`zxd-hmagent`，用户 `zxd`，Ubuntu 26.04） | `/home/zxd/src/dsh-superagent-prototype` |
+| 运行时状态（SQLite、worker-bin、work 目录） | `/home/zxd/.dsh/state/superagent` |
+| 启动日志（远端） | `<仓库>/.artifacts/dsh-superagent-superagent-<日期>-<时间>-<pid>.log` |
 | DSH 会话默认工作目录（Windows 副本） | `C:\Users\zhang\dsh-superagent-prototype` |
-| 真正在跑的部署（WSL Ubuntu-24.04，用户 `zhang`） | `/home/zhang/src/dsh-superagent-prototype` |
-| 运行时状态（SQLite、worker-bin、work 目录） | `/home/zhang/.dsh/state/superagent` |
-| 启动日志 | `<仓库>/.artifacts/dsh-superagent-superagent-<日期>-<时间>-<pid>.log` |
+| 本地 WSL 副本（2026-12-11 起只做回滚与中转，服务已停） | `/home/zhang/src/dsh-superagent-prototype` |
 
-- 两份是同一 git 仓库的两个 clone，用 `git push` / `git pull` 同步，**不要手工拷贝覆盖**。
-- 读代码哪份都行；**改配置、改凭据、构建、重启、验证一律在 WSL 那份**。
-- 历史上"只改了 Windows 副本就以为做完"被用户重述过 4 次（同一需求连发 4 条，每次补一层限定词"wsl内""dsh服务""github机器人账号"）。第一次就把作用域锁死。
+- 三处代码同源：Windows 副本与本地 WSL 副本都挂 github fork，**远端 github 不可达**，所以往远端送代码只能 `tar` + `scp`（不要 `git clone`）。
+- 远端与本地之间同步靠补丁/打包，不要手工整目录覆盖；本地两份之间仍用 `git push` / `git pull`。
+- 读代码哪份都行；**改配置、改凭据、构建、重启、验证一律在远端那份**。
+- 历史上"只改了 Windows 副本就以为做完"被用户重述过 4 次，第一次就把作用域锁死。
 
-标准调用形态：
+标准调用形态（注意 PowerShell 会把 `$` 吃掉，复杂脚本用 `bash -s` 传）：
 
 ```sh
-wsl.exe -d Ubuntu-24.04 -u zhang --cd /home/zhang/src/dsh-superagent-prototype -- bash -lc "<命令>"
+ssh zxd-hmagent "cd /home/zxd/src/dsh-superagent-prototype && <命令>"
+# 复杂脚本：写成本地 .sh，去 CR 后喂给远端
+$s = (Get-Content script.sh -Raw) -replace "`r",""
+$s | ssh zxd-hmagent "bash -s"
 ```
 
 改动生效的完整链路，缺一步都等于没改：
 
 ```sh
-# 1) 改代码（两份都改，或改 WSL 那份）
-# 2) 构建 + 重启（在 WSL 里）
-wsl.exe -d Ubuntu-24.04 -u zhang --cd /home/zhang/src/dsh-superagent-prototype -- bash -lc "pnpm build && scripts/dsh-superagent --profile superagent restart"
-# 3) 确认
-wsl.exe -d Ubuntu-24.04 -u zhang --cd /home/zhang/src/dsh-superagent-prototype -- bash -lc "scripts/dsh-superagent --profile superagent status"
+# 1) 改代码（远端那份）
+# 2) 构建 + 重启（远端）
+ssh zxd-hmagent "cd /home/zxd/src/dsh-superagent-prototype && pnpm build && scripts/dsh-superagent --profile superagent --respect-stop restart"
+# 3) 确认（退出码 0 才算完）
+ssh zxd-hmagent "cd /home/zxd/src/dsh-superagent-prototype && scripts/dsh-superagent --profile superagent status"
 ```
 
 ## 2. 环境事实
 
-- WSL：`Ubuntu-24.04`，systemd 已开，用户 `zhang`；`wsl.exe` 会自动把 WSL 拉起来。
-- 服务：DSH profile `superagent`，面板 `http://127.0.0.1:3082`（依赖 WSL2 的 localhost 转发），tmux 会话名 `dsh-superagent`。
-- 工具链：Node **24.24.0**（`~/.local/opt/node` → `node-v24.24.0-linux-x64`，旧的 `node-v22.23.5-linux-x64` 目录保留可回滚）、pnpm `11.7.0`、git 2.32+、tmux；`engines.dsh: ^0.2.3-alpha.4`。DSH 0.2.3 要求 Node `^24.22.3 || >=26.13.1`，升 Node 前先 `npm i -g @deepseek-ai/dsh@<版本>` 会报 EBADENGINE。
-- 自启与自愈（Windows 侧，已实测可用）：
-  - 计划任务 `dsh-superagent-start`：登录后延迟 30 秒拉起 WSL 与服务。
-  - 计划任务 `dsh-superagent-watchdog`：每小时 `:30` 只做恢复；退出码 2/3 时不动手。
-  - 脚本 `%USERPROFILE%\.dsh\autostart\superagent.ps1`，日志 `%USERPROFILE%\.dsh\autostart\superagent.log`。
-  - DSH 定时任务：每小时 `:00`「自检并恢复 dsh-superagent 服务」，正常时**不回复**。
-- 面板 token 每次重启都会变，URL 里的 `?token=` 要重新取，不要复用旧链接。
+- 线上主机：`zxd-hmagent`（`hmagent.work:21022`，用户 `zxd`，hostname `BlueZone4090`，Ubuntu 26.04，WSL2 内核，systemd 可用，31G 内存）。
+- 服务：DSH profile `superagent`，`systemd --user` 单元 `dsh-superagent.service`（`Type=oneshot` + tmux 会话 `dsh-superagent`），面板 `127.0.0.1:3082`，**必须 SSH 隧道访问**：`ssh -N -L 3082:127.0.0.1:3082 zxd-hmagent`。
+- 第二个 profile `zxd`（通用 web，端口 3083）：单元 `dsh-zxd.service`（`Type=simple`，`Restart=on-failure`，挂了会自动拉起）。两个单元的 `EnvironmentFile` 都是 `~/.dsh/superagent.env`。
+- 工具链（远端）：Node **24.24.0**（`~/.local/opt/node-v24.24.0-linux-x64`，`~/.local/bin/{node,npm,pnpm,dsh}` 是软链）、pnpm `11.7.0`、`@deepseek-ai/dsh@0.2.3-alpha.4`、`@larksuite/cli@1.0.100`、`gh`（agent 账号 `zxd0000007`）、`git-lfs 3.4.1`；`engines.dsh: ^0.2.3-alpha.4`。DSH 0.2.3 要求 Node `^24.22.3 || >=26.13.1`。
+- 自启：`loginctl show-user zxd -p Linger` 必须是 `Linger=yes`，否则会话退出后 `--user` 单元会被停掉。两个单元都已 `systemctl --user enable`。
+- 本地（Windows + WSL Ubuntu-24.04）那份**已停用**：服务 `manually_stopped: true`，计划任务 `dsh-superagent-start` / `dsh-superagent-watchdog` 已 `Disabled`，DSH 每小时自检已 `paused`。不要擅自恢复，否则两台机器抢同一个 AtomGit 仓库和飞书群。
+- 面板 token 每次重启都会变：`ssh zxd-hmagent "grep -ho 'http://127.0.0.1:3082/?token=[^ ]*' ~/src/dsh-superagent-prototype/.artifacts/*.log | tail -1"`。
 
-## 3. 运维：唯一允许的方式
+## 3. 运维：唯一允许的方式（在远端执行）
 
 ```sh
-scripts/dsh-superagent --profile superagent status
-scripts/dsh-superagent --profile superagent start
-scripts/dsh-superagent --profile superagent --respect-stop restart
-scripts/dsh-superagent --profile superagent stop
+ssh zxd-hmagent "cd /home/zxd/src/dsh-superagent-prototype && scripts/dsh-superagent --profile superagent status"
+ssh zxd-hmagent "cd /home/zxd/src/dsh-superagent-prototype && scripts/dsh-superagent --profile superagent start"
+ssh zxd-hmagent "cd /home/zxd/src/dsh-superagent-prototype && scripts/dsh-superagent --profile superagent --respect-stop restart"
+ssh zxd-hmagent "cd /home/zxd/src/dsh-superagent-prototype && scripts/dsh-superagent --profile superagent stop"
 ```
+
+- 单元层操作：`systemctl --user {status,start,stop,restart} dsh-superagent.service`；**不要** `kill` 进程、不要手删 tmux 会话。
+- `scripts/dsh-superagent` 靠 `/orchestrator/api/state` 判活，只适用于装了本插件的 profile。`zxd`（通用 web profile）没有这个接口，用 `systemctl --user ... dsh-zxd.service` 管。
 
 | 退出码 | 含义 | 该做什么 |
 | --- | --- | --- |
@@ -126,25 +132,30 @@ lib/           tsdown 构建产物，**不要手改**
 
 ## 8. 密钥与状态
 
-- AtomGit 个人访问令牌放在 `/home/zhang/.dsh-superagent/atomgit-token`（`600`），令牌**不进 settings 库、不进执行环境**，只有 Source 自己读。
+- AtomGit 个人访问令牌放在 `/home/zxd/.dsh-superagent/atomgit-token`（`600`），令牌**不进 settings 库、不进执行环境**，只有 Source 自己读。飞书 bot 的 app secret 在 `~/.local/share/lark-cli`（受 `master.key` 加密）+ `~/.lark-cli-dsh-superagent/config.json`。
 - 执行环境的 `worker-bin` / `worker-gitconfig` 由程序生成，手工改会被 setup 拒绝。
 - `stateDir` 里的 `orchestrator.sqlite` 是唯一真实数据；升级前先备份，被新版本迁移过的库不能用旧版本打开。
 - 需要暴露给 Ticket 的变量形如 `DSH_SUPERAGENT_*`（`FORGE` / `REPOSITORY` / `DIR` / `NAME` / `TICKET`），prepare 命令按 `DSH_SUPERAGENT_FORGE` 分支。
 
-## 9. 当前线上状态（2026-12-10，随实际变化更新）
+## 9. 当前线上状态（2026-12-11，随实际变化更新）
 
 | 项 | 值 |
 | --- | --- |
-| DSH | `@deepseek-ai/dsh@0.2.3-alpha.4`（npm 全局装在 `~/.local`，Node 24.24.0） |
-| 服务 | `ready`，单实例，`manually_stopped: false` |
+| 主机 | `zxd-hmagent`（`hmagent.work:21022`，用户 `zxd`） |
+| DSH | `@deepseek-ai/dsh@0.2.3-alpha.4`（npm 全局，Node 24.24.0 在 `~/.local/opt`） |
+| 服务 | `systemd --user` 单元 `dsh-superagent.service`，`ready`，单实例，`manually_stopped: false`；`Linger=yes` |
+| 仓库副本 | `/home/zxd/src/dsh-superagent-prototype` @ `72362e5`（`lib/` 由远端 `pnpm build` 生成） |
+| 状态库 | `/home/zxd/.dsh/state/superagent/orchestrator.sqlite`（40 ticket / 366 trigger / 121 thread，迁移时校验一致） |
 | GitHub Source | **已关闭**（`enabled: false`，health `paused`），仓库 `zhangxudongyxkf/dsh-superagent-prototype` |
-| AtomGit Source | 开启，`soul_like/GameAgentDemo`，轮询 120s |
-| Feishu Source | 开启，`lark-bot` CLI，监听群 `oc_287f1df5ccb6cf1f29967a60ada49f8a`（仅 @），私聊开 |
+| AtomGit Source | 开启，`soul_like/GameAgentDemo`，base `feat/memory-episode`、upstream `HMAgent/GameAgentDemo`，轮询 120s，通知群 `oc_a2f985…` |
+| Feishu Source | 开启，`lark-bot` CLI（`@larksuite/cli@1.0.100`），监听群 `oc_287f1df5ccb6cf1f29967a60ada49f8a`（仅 @），私聊开 |
 | Policy | GitHub `zhangxudongyxkf`；AtomGit `soul_like`；Feishu 用户 `ou_8858…` |
-| Executor | `maxWorkers: 3`；prepare 两条都走 worktree：GitHub 用 `/home/zhang/src/agent-target`，其余来源（GitCode、飞书）默认用 `/home/zhang/src/gitcode-target` 基仓 |
+| Executor | `maxWorkers: 3`；prepare 按 `DSH_SUPERAGENT_FORGE` 分支：GitHub 用 `/home/zxd/src/agent-target`，其余来源用 `/home/zxd/src/gitcode-target` 基仓（已 clone，`feat/memory-episode`）做 `fetch + worktree add` |
 | Eval | `mode: auto`，超时 120s |
+| 第二个 profile | `zxd`（通用 web，`dsh-zxd.service`，`127.0.0.1:3083`，`Type=simple`） |
+| 本地 WSL / Windows | 服务已停，自启与定时自检已禁用，仅作回滚与中转 |
 
-历史决策，别重复讨论：webhook 方案已放弃（改用轮询 notifications）；机器人 GitHub 账号从 `zxdgamelife` 换成 `zxd0000007`。
+历史决策，别重复讨论：webhook 方案已放弃（改用轮询 notifications）；机器人 GitHub 账号从 `zxdgamelife` 换成 `zxd0000007`；2026-12-11 从本地 WSL 迁到 `zxd-hmagent`。
 
 ## 10. 踩过的坑
 
@@ -152,19 +163,25 @@ lib/           tsdown 构建产物，**不要手改**
 - **AtomGit `notifications` 返回 `{ "list": [...] }`**，不是裸数组；`unread` 默认 `true` 会漏掉已读消息。
 - **限流**：约 400 次/分钟；`per_page` 默认 20、上限 100；排序参数是 `direction` 不是 `order`。
 - **`sources.spec.ts:1097` 的 Feishu health 断言偶发失败**（默认分支已在 `running` 状态，期望 `error`）。先单独跑该文件确认是不是这个已知问题，不要顺手改断言。
-- **WSL 没有公网入站能力**：需要回调地址的接入（如 WeLink）在 WSL 里无法完成；飞书能用是因为它走长连接拉取，不需要公网入口。这个差异容易被误类推。
-- **面板 3082 依赖 WSL2 转发**：WSL 重启、`wsl --shutdown`、空闲回收后，URL 与 token 都会变。
+- **面板不在本机**：线上在远端 `127.0.0.1:3082`，本机浏览器必须走 `ssh -N -L 3082:127.0.0.1:3082 zxd-hmagent`；旧文档里"依赖 WSL2 localhost 转发直接开"的说法已过期。
+- **远端 `github.com` 不可达**（`api.github.com` 通、裸 `github.com` 超时）：`git clone` / `gh release` 都会卡住，送代码只能 `tar` + `scp`。
+- **非 GitHub 来源的 prepare 必须有基仓**：缺 `/home/zxd/src/gitcode-target` 时报 `The prepare command failed: fatal: cannot change to '…': No such file or directory`，建一个 `--depth 1 --branch feat/memory-episode` 的克隆即可。
+- **基仓缺 `git-lfs` 时 worktree checkout 会失败**：`worker-gitconfig` 里 `filter.lfs` 是 `required = true`，报 `git-lfs filter-process: 1: git-lfs: not found` + `fatal: the remote end hung up unexpectedly`。装到 `~/.local/bin/git-lfs` 即可（不需要 root）。
+- **重试失败的 Ticket 会撞分支**：上一次 prepare 已经建过 `agent/<name>` 分支，重试报 `a branch named 'agent/…' already exists`；先 `git -C <基仓> branch -D` 或删掉残留 worktree 再重试。
+- **`systemd` 的 `EnvironmentFile` 不认 `export`**：`export FOO=bar` 会被静默忽略（journal 里有一行 *Ignoring invalid environment assignment*），写成 `FOO=bar`。
+- **PowerShell 会展开 `$`**：`ssh host "… $HOME …"` 里的 `$HOME` 会被本机替换掉，复杂命令写成 `.sh` 去掉 CR 后 `ssh host "bash -s"` 传。
+- **WSL 系主机没有公网入站能力**（远端同样是 WSL2 内核）：需要回调地址的接入（如 WeLink）做不了；飞书能用是因为走长连接拉取。
 
 ## 11. 不要做
 
-- 不要 `kill` / `pkill` dsh 进程，不要 `wsl --shutdown`；一律用 `scripts/dsh-superagent`。
+- 不要 `kill` / `pkill` dsh 进程，不要手删 `dsh-*` 的 tmux 会话或 systemd 单元；一律用 `scripts/dsh-superagent` 或 `systemctl --user`。
 - 不要在 `status` 退出 2 / 3 时重启；不要拉起 `manually_stopped` 的服务。
 - 不要只改 Windows 副本就宣称改完，也不要手改 `lib/`。
 - 不要输出或提交任何 token / 密钥 / app secret。
 - 不要在健康（退出码 0）时汇报，不要重复报告同一个问题。
 - 不要把 `.artifacts` 日志整段贴给用户。
 - 不要绕过 setup 直接往 `worker-bin` / `worker-gitconfig` 里塞文件。
-- 不要在没被要求时主动提"搬出 WSL"：用户问过为什么部署在 WSL，随后选择继续留在 WSL 并补了自启。
+- 不要把服务搬回本地 WSL，也不要恢复本地的计划任务和每小时自检：会双开，两台机器抢同一个 AtomGit 仓库和飞书群。回滚是显式操作，要先问用户。
 
 ---
 
