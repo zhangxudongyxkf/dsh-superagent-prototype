@@ -14,16 +14,17 @@ DSH 默认只加载 `AGENTS.md` / `CLAUDE.md`，根目录的 `AGENT.md` 不会�
 
 | 用途 | 位置 |
 | --- | --- |
-| 真正在跑的部署（`zxd-hmagent`，用户 `zxd`，Ubuntu 26.04） | `/home/zxd/src/dsh-superagent-prototype` |
+| **唯一开发副本 + 线上部署**（`zxd-hmagent`，用户 `zxd`，Ubuntu 26.04） | `/home/zxd/src/dsh-superagent-prototype` |
 | 运行时状态（SQLite、worker-bin、work 目录） | `/home/zxd/.dsh/state/superagent` |
 | 启动日志（远端） | `<仓库>/.artifacts/dsh-superagent-superagent-<日期>-<时间>-<pid>.log` |
-| DSH 会话默认工作目录（Windows 副本） | `C:\Users\zhang\dsh-superagent-prototype` |
-| 本地 WSL 副本（2026-12-11 起只做回滚与中转，服务已停） | `/home/zhang/src/dsh-superagent-prototype` |
+| 冷备（本地 WSL，2026-12-11 起停用，不再开发） | `/home/zhang/src/dsh-superagent-prototype` |
+| 冷备（Windows，同上） | `C:\Users\zhang\dsh-superagent-prototype` |
 
-- 三处代码同源：Windows 副本与本地 WSL 副本都挂 github fork，**远端 github 不可达**，所以往远端送代码只能 `tar` + `scp`（不要 `git clone`）。
-- 远端与本地之间同步靠补丁/打包，不要手工整目录覆盖；本地两份之间仍用 `git push` / `git pull`。
-- 读代码哪份都行；**改配置、改凭据、构建、重启、验证一律在远端那份**。
-- 历史上"只改了 Windows 副本就以为做完"被用户重述过 4 次，第一次就把作用域锁死。
+- **远端能直连 github**，`origin` 是 `git@github.com:zhangxudongyxkf/dsh-superagent-prototype.git`（SSH），可正常 `fetch` / `push`。
+- **不要用 HTTPS 拉远端**：同一条链路 HTTPS 的 TCP 握手实测 35.8 秒（`connect=35.83s tls=36.06s`），`git push` 会撞超时；SSH 是瞬时的。https 地址保留为 `github-https` 远程作回退。
+- 本地两份是冷备，只用于回滚；需要时用 `git pull` 对齐，**不要手工整目录覆盖**。
+- 读代码、改配置、改凭据、构建、重启、验证，**一律在远端那份**。
+- 历史上"只改了 Windows 副本就以为做完"被用户重述过 4 次，第一次就把作用域锁死；2026-12-11 起用户已明确只在 3083（`zxd` profile）开发，Windows 副本不再是会话工作目录。
 
 标准调用形态（注意 PowerShell 会把 `$` 吃掉，复杂脚本用 `bash -s` 传）：
 
@@ -144,7 +145,7 @@ lib/           tsdown 构建产物，**不要手改**
 | 主机 | `zxd-hmagent`（`hmagent.work:21022`，用户 `zxd`） |
 | DSH | `@deepseek-ai/dsh@0.2.3-alpha.4`（npm 全局，Node 24.24.0 在 `~/.local/opt`） |
 | 服务 | `systemd --user` 单元 `dsh-superagent.service`，`ready`，单实例，`manually_stopped: false`；`Linger=yes` |
-| 仓库副本 | `/home/zxd/src/dsh-superagent-prototype` @ `72362e5`（`lib/` 由远端 `pnpm build` 生成） |
+| 仓库副本 | `/home/zxd/src/dsh-superagent-prototype` @ `10698ca`，`origin` = SSH（`github-https` 为回退）；`lib/` 由远端 `pnpm build` 生成 |
 | 状态库 | `/home/zxd/.dsh/state/superagent/orchestrator.sqlite`（40 ticket / 366 trigger / 121 thread，迁移时校验一致） |
 | GitHub Source | **已关闭**（`enabled: false`，health `paused`），仓库 `zhangxudongyxkf/dsh-superagent-prototype` |
 | AtomGit Source | 开启，`soul_like/GameAgentDemo`，base `feat/memory-episode`、upstream `HMAgent/GameAgentDemo`，轮询 120s，通知群 `oc_a2f985…` |
@@ -152,8 +153,9 @@ lib/           tsdown 构建产物，**不要手改**
 | Policy | GitHub `zhangxudongyxkf`；AtomGit `soul_like`；Feishu 用户 `ou_8858…` |
 | Executor | `maxWorkers: 3`；prepare 按 `DSH_SUPERAGENT_FORGE` 分支：GitHub 用 `/home/zxd/src/agent-target`，其余来源用 `/home/zxd/src/gitcode-target` 基仓（已 clone，`feat/memory-episode`）做 `fetch + worktree add` |
 | Eval | `mode: auto`，超时 120s |
-| 第二个 profile | `zxd`（通用 web，`dsh-zxd.service`，`127.0.0.1:3083`，`Type=simple`） |
-| 本地 WSL / Windows | 服务已停，自启与定时自检已禁用，仅作回滚与中转 |
+| 第二个 profile | `zxd`（通用 web，`dsh-zxd.service`，`127.0.0.1:3083`，`Type=simple`；默认模型 `volcengine-gateway / volcengine/deepseek-v4.1-flash`，与开发会话一致） |
+| 看门狗 | DSH 定时任务 `watchdog-dsh-superagent`（`~/.dsh/storages/schedule.json`，每小时 `:00`，target `new_once`），只由 `zxd` profile 托管；superagent 侧 `schedule` / `ui-schedule` 已 `disabled: true` |
+| 冷备 | 本地 WSL 与 Windows 两份：服务已停、自启与定时自检已禁用，只作回滚，**不再开发** |
 
 历史决策，别重复讨论：webhook 方案已放弃（改用轮询 notifications）；机器人 GitHub 账号从 `zxdgamelife` 换成 `zxd0000007`；2026-12-11 从本地 WSL 迁到 `zxd-hmagent`。
 
@@ -164,7 +166,8 @@ lib/           tsdown 构建产物，**不要手改**
 - **限流**：约 400 次/分钟；`per_page` 默认 20、上限 100；排序参数是 `direction` 不是 `order`。
 - **`sources.spec.ts:1097` 的 Feishu health 断言偶发失败**（默认分支已在 `running` 状态，期望 `error`）。先单独跑该文件确认是不是这个已知问题，不要顺手改断言。
 - **面板不在本机**：线上在远端 `127.0.0.1:3082`，本机浏览器必须走 `ssh -N -L 3082:127.0.0.1:3082 zxd-hmagent`；旧文档里"依赖 WSL2 localhost 转发直接开"的说法已过期。
-- **远端 `github.com` 不可达**（`api.github.com` 通、裸 `github.com` 超时）：`git clone` / `gh release` 都会卡住，送代码只能 `tar` + `scp`。
+- **HTTPS 到 github 在这台机器上极慢**：实测 TCP 握手 35.8 秒（`connect=35.83s tls=36.06s`），`git push` 常撞超时；SSH 是瞬时的（`fetch` 4.25s、`push` 立即）。用 SSH remote，https 留作 `github-https` 回退。注意 11:14 那次 10 秒 `curl` 超时曾被误判成"github 不可达"，实际能连——别再用短超时下结论。
+- **远端 git 原本没有凭据和身份**：已配 `user.name`/`user.email`（`soul_like` / `zhangxudong59@h-partners.com`）与 https 的 `gh-agent` 凭据助手；SSH 走 `~/.ssh/id_ed25519`，认出的账号是 `zhangxudongyxkf`（不是机器人 `zxd0000007`）。
 - **非 GitHub 来源的 prepare 必须有基仓**：缺 `/home/zxd/src/gitcode-target` 时报 `The prepare command failed: fatal: cannot change to '…': No such file or directory`，建一个 `--depth 1 --branch feat/memory-episode` 的克隆即可。
 - **基仓缺 `git-lfs` 时 worktree checkout 会失败**：`worker-gitconfig` 里 `filter.lfs` 是 `required = true`，报 `git-lfs filter-process: 1: git-lfs: not found` + `fatal: the remote end hung up unexpectedly`。装到 `~/.local/bin/git-lfs` 即可（不需要 root）。
 - **重试失败的 Ticket 会撞分支**：上一次 prepare 已经建过 `agent/<name>` 分支，重试报 `a branch named 'agent/…' already exists`；先 `git -C <基仓> branch -D` 或删掉残留 worktree 再重试。
