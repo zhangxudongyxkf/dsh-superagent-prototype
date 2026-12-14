@@ -14,7 +14,6 @@ export const HEALTH_TEXT = {
   feishuCliUnset: 'The Source is on, and its bot lark-cli is not set',
   feishuBotMissing: 'Waiting for the Feishu bot',
   atomgitTokenUnset: 'The Source is on, and its AtomGit token is not set',
-  telegramTokenMissing: 'The Source is on, and its bot token file is missing',
   pollFailures: '{count} consecutive failed polls; last: {error}',
 } as const
 export type HealthCode = keyof typeof HEALTH_TEXT

@@ -66,6 +66,4 @@ export const KV = {
     ci: family<{ fingerprint: string; revision: number }, [number: number]>('atomgit-ci:'),
     branchCi: record<{ branch?: string; fingerprint?: string; revision: number }>('atomgit-branch-ci'),
     base: record<BaseSync>('atomgit-base') },
-  /** Telegram Source: the update offset already acknowledged. */
-  telegram: { offset: record<number>('telegram-offset') },
 }
