@@ -378,6 +378,11 @@ Some generic modules still refer directly to GitHub or Feishu:
 | `src/sources/atomgit-trigger.ts` | AtomGit Issues, comments and merge requests as Triggers, with Thread ids that carry `issue:` or `mr:` because the two number sequences are independent, and AtomGit addresses |
 | `src/sources/atomgit-pull.ts` | The AtomGit merge-request rules: which ones a Ticket follows (`claimAtomgitPull`, `observeAtomgitPull`), the closes it reports to the Engine, and `atomgitPullEndNotices`, which also names the configured upstream repository of a merged fork |
 | `src/sources/atomgit-base.ts` | The target branch against the upstream default branch: `watchBase` measures an upstream head it has not examined and announces a target branch that falls behind it, `syncBase` merges the upstream branch into the target branch and pushes it, and `ignoreBase` leaves one upstream head alone |
+| `src/sources/telegram.ts` | The Telegram kind and plugin entry, exported as `./telegram-watch`: configuration, the policy of numeric user IDs, and the plugin that starts the long poll |
+| `src/sources/telegram-client.ts` | The Bot API over curl, with the bot token in a throwaway config file and the proxy from `TELEGRAM_PROXY`, and `getMe`'s bot identity |
+| `src/sources/telegram-trigger.ts` | Telegram updates as Triggers on a chat Thread, with private messages addressed and group messages only when they mention the bot |
+| `src/sources/telegram-poll.ts` | The long-poll loop: `getUpdates` from the stored offset, handing each message to the Engine before acknowledging it |
+| `src/sources/telegram-channel.ts` | The Telegram Channel: `sendMessage` in parts under the Bot API limit, `sent` or `gone` |
 | `src/sources/atomgit-channel.ts` | The AtomGit Channel: Issue comments and merge-request discussion replies, `sent` or `gone`, and the marker that keeps a retry from posting twice |
 | `src/sources/atomgit-read.ts` | The `atomgit/` reads of an Issue's or merge request's conversation by page, of one review discussion, and of a merge request's workflow runs as CI; `atomgitThreadContext` |
 | `src/sources/ci.ts` | CI snapshots and their summaries, counts and thread facts, shared by GitHub's check runs and AtomGit's workflow runs |
@@ -419,6 +424,7 @@ Some generic modules still refer directly to GitHub or Feishu:
 | `tests/registry.spec.ts` | `SourceRegistry`: instances, validation, Policy parts, Channels and Thread context |
 | `tests/sources.spec.ts` | The Feishu and GitHub Sources on a `SourceContext`: translation, polls and read positions, the pull request rules, health |
 | `tests/atomgit.spec.ts` | The AtomGit Source: translation and kind-scoped Threads, its poll round and cursors, the idempotent Channel, the `atomgit/` conversation and discussion reads, workflow runs as CI, registration health and the admission rows |
+| `tests/telegram.spec.ts` | The Telegram Source: update translation, scope, the Channel's parts, the long-poll loop and its offset, and the missing-token health |
 | `tests/forge.spec.ts` | The forge of a Ticket by its origin Source: a Source that hosts code keeps it, and a chat Source's Ticket takes the deployment's code forge |
 | `tests/commands.spec.ts` | CLI calls as the deployment's accounts, the Channels' answers, and repository-scoped GitHub calls |
 | `tests/feishu-read.spec.ts`, `tests/github-read.spec.ts` | Feishu and GitHub reads |

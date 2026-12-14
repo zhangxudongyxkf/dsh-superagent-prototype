@@ -87,6 +87,28 @@ Both presets run with `danger-full-access` as the operator's OS user and read me
 
 The token never enters the settings database or the execution environment: the Source reads the file itself, and only the resolved account holds the token in memory. Commit identity for workers is `<login>@users.noreply.atomgit.com`.
 
+### Telegram bot (optional)
+
+1. In Telegram, talk to `@BotFather`, send `/newbot`, and keep the token it answers. Telegram allows one bot per name, and the token is the only credential.
+2. Save the token where dsh-superagent can read it, outside any Ticket directory, and keep the file private:
+
+   ```sh
+   install -m 600 /dev/stdin "$HOME/.dsh/state/superagent/telegram-token" <<'EOF'
+   <the token>
+   EOF
+   ```
+
+   The Source reads only this file; the token never enters the settings database or the execution environment.
+3. Where the network needs a proxy to reach `api.telegram.org`, add it to the deployment environment file without `export` (systemd ignores `export`):
+
+   ```sh
+   TELEGRAM_PROXY=http://127.0.0.1:7890
+   ```
+
+   Every Bot API call goes through curl with this proxy; without it, calls go direct.
+4. Enable the Source plugin, then turn on the **Telegram** card under Settings › Sources. The token file path (empty means `<stateDir>/telegram-token`) and the long-poll timeout are the only settings; the token file must exist before the Source turns `ready`, and its health entry says so while it is missing.
+5. Message the bot from your Telegram account. Your numeric user ID appears in the panel's log; add it to the Policy's Telegram allowed list so your messages can start work. A chat is the Thread: private messages are always addressed to the bot, and a group works when someone mentions it or answers one of its messages. Replies go to the same chat.
+
 Workers reach AtomGit through an `atomgit` command that dsh-superagent writes next to `gh` in `<stateDir>/worker-bin`, backed by `<stateDir>/atomgit-cli.mjs`. It answers git's credential protocol for `atomgit.com`, so `git push` works without a token in any URL, and it keeps every `atomgit api` path inside the configured repository. It needs no separate installation.
 
 A Ticket's `DSH_SUPERAGENT_FORGE` variable names the Source it came from (`github`, `atomgit` or `feishu`), so one prepare command can check out the right repository for each. For example:

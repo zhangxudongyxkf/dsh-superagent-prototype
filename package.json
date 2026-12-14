@@ -17,6 +17,7 @@
     "./github-watch": "./lib/github-watch.js",
     "./feishu-watch": "./lib/feishu-watch.js",
     "./atomgit-watch": "./lib/atomgit-watch.js",
+    "./telegram-watch": "./lib/telegram-watch.js",
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json"
   },
