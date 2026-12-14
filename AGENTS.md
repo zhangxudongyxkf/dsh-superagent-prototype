@@ -50,7 +50,7 @@ ssh zxd-hmagent "cd /home/zxd/src/dsh-superagent-prototype && scripts/dsh-supera
 - 线上主机：`zxd-hmagent`（`hmagent.work:21022`，用户 `zxd`，hostname `BlueZone4090`，Ubuntu 26.04，WSL2 内核，systemd 可用，31G 内存）。
 - 服务：DSH profile `superagent`，`systemd --user` 单元 `dsh-superagent.service`（`Type=oneshot` + tmux 会话 `dsh-superagent`），面板 `127.0.0.1:3082`，**必须 SSH 隧道访问**：`ssh -N -L 3082:127.0.0.1:3082 zxd-hmagent`。
 - 第二个 profile `zxd`（通用 web，端口 3083）：单元 `dsh-zxd.service`（`Type=simple`，`Restart=on-failure`，挂了会自动拉起）。两个单元的 `EnvironmentFile` 都是 `~/.dsh/superagent.env`。
-- 工具链（远端）：Node **24.24.0**（`~/.local/opt/node-v24.24.0-linux-x64`，`~/.local/bin/{node,npm,pnpm}` 是软链）、pnpm `11.7.0`、`@deepseek-ai/dsh@0.3.0-rc.1`（装在 `~/.local/opt/dsh-0.3.0-rc.1`，`~/.local/bin/dsh` 软链指向它的 `bin/dsh`；旧的 0.2.3-alpha.4 仍在 `~/.local/opt/node-v24.24.0-linux-x64/lib/node_modules` 下，回滚只需把软链指回去）、`@larksuite/cli@1.0.100`、`gh`（agent 账号 `zxd0000007`）、`git-lfs 3.4.1`；`engines.dsh: ^0.3.0-rc.1`。DSH 0.3 要求 Node `^24.22.3 || >=26.13.1`。
+- 工具链（远端）：Node **24.24.0**（`~/.local/opt/node-v24.24.0-linux-x64`，`~/.local/bin/{node,npm,pnpm}` 是软链）、pnpm `11.7.0`、`@deepseek-ai/dsh@0.3.0-rc.2`（装在 `~/.local/opt/dsh-0.3.0-rc.2`，`~/.local/bin/dsh` 软链指向它的 `bin/dsh`；rc.1 留在 `~/.local/opt/dsh-0.3.0-rc.1`，回滚只需把软链指回去）、`@larksuite/cli@1.0.100`、`gh`（agent 账号 `zxd0000007`）、`git-lfs 3.4.1`；`engines.dsh: ^0.3.0-rc.1`（覆盖 rc.2）。DSH 0.3 要求 Node `^24.22.3 || >=26.13.1`。
 - 自启：`loginctl show-user zxd -p Linger` 必须是 `Linger=yes`，否则会话退出后 `--user` 单元会被停掉。两个单元都已 `systemctl --user enable`。
 - 本地（Windows + WSL Ubuntu-24.04）那份**已停用**：服务 `manually_stopped: true`，计划任务 `dsh-superagent-start` / `dsh-superagent-watchdog` 已 `Disabled`，DSH 每小时自检已 `paused`。不要擅自恢复，否则两台机器抢同一个 AtomGit 仓库和飞书群。
 - 面板 token 每次重启都会变：`ssh zxd-hmagent "grep -ho 'http://127.0.0.1:3082/?token=[^ ]*' ~/src/dsh-superagent-prototype/.artifacts/*.log | tail -1"`。
@@ -143,7 +143,7 @@ lib/           tsdown 构建产物，**不要手改**
 | 项 | 值 |
 | --- | --- |
 | 主机 | `zxd-hmagent`（`hmagent.work:21022`，用户 `zxd`） |
-| DSH | `@deepseek-ai/dsh@0.3.0-rc.1`（`~/.local/opt/dsh-0.3.0-rc.1`，`~/.local/bin/dsh` 软链；两个 profile 均已于 2026-12-14 切到该版本） |
+| DSH | `@deepseek-ai/dsh@0.3.0-rc.2`（`~/.local/opt/dsh-0.3.0-rc.2`，`~/.local/bin/dsh` 软链；2026-12-14 由 rc.1 升级，superagent 已重启并在 rc.2 上 `ready`） |
 | 服务 | `systemd --user` 单元 `dsh-superagent.service`，`ready`，单实例，`manually_stopped: false`；`Linger=yes` |
 | 仓库副本 | `/home/zxd/src/dsh-superagent-prototype` @ `ca38127`，`origin` = SSH（`github-https` 为回退）；`lib/` 由远端 `pnpm build` 生成 |
 | 状态库 | `/home/zxd/.dsh/state/superagent/orchestrator.sqlite`（40 ticket / 366 trigger / 121 thread，迁移时校验一致） |
