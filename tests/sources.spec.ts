@@ -258,7 +258,7 @@ describe('feishu source', () => {
     expect(lark.mock.calls.filter(([args]) => args[1] === '+threads-messages-list')).toHaveLength(1)
     h.store.close()
   })
-  it('recovers the topics of a chat while they had a message in the last two weeks, and forgets quieter ones', async () => {
+  it('scans only topics that had a message in the last two days, and forgets quieter ones', async () => {
     const h = host()
     const day = 24 * 3600_000
     const start = Date.parse('2026-09-01T00:00:00.000Z')
@@ -280,8 +280,8 @@ describe('feishu source', () => {
       await backfillChat(h, 'oc_team', false, since, new Date(start + round * day + 60_000).toISOString(), new AbortController().signal)
       if (round === 0) expect(scans).toContain('omt_old')
     }
-    // The chat, and the topics with a message in the last 14 days.
-    expect(scans).toHaveLength(1 + 14)
+    // The chat, and the topics with a message in the last two days; quieter topics stay known but are not scanned.
+    expect(scans).toEqual(['oc_team', 'omt_28', 'omt_29'])
     expect(Object.keys(h.store.get<Record<string, string>>('feishu-history-threads:oc_team')!)).toHaveLength(14)
     expect(h.store.get<Record<string, string>>('feishu-history-threads:oc_team')!.omt_29).toBe(new Date(start + 29 * day).toISOString())
     h.store.close()

@@ -18,6 +18,9 @@ import type { FeishuConfig } from './feishu.ts'
 export const runFeishu = (ctx: SourceContext, signal: AbortSignal): Promise<unknown> =>
   Promise.allSettled([watch, backfillLoop, chatNamesLoop].map(loop => loop(ctx, signal)))
 const enabled = (ctx: SourceContext): FeishuConfig | undefined => ctx.config<FeishuConfig>(SOURCE)
+/** How recently a topic must have received a message to keep being scanned; a chat scan wakes it again when it does. */
+export const TOPIC_ACTIVE_MS = 2 * 24 * 3600_000
+const pollInterval = (ctx: SourceContext): number => (enabled(ctx)?.pollSeconds ?? 180) * 1000
 const bot = (ctx: SourceContext): FeishuBot => {
   const resolved = ctx.deployment.feishu
   if (!resolved) throw new Error('The Feishu Source has no working bot CLI')
@@ -122,7 +125,7 @@ async function chatNamesLoop(ctx: SourceContext, signal: AbortSignal): Promise<v
       try { await refreshChatNames(ctx, signal) }
       catch { /* Names are a display aid; the stored list stays until a later read succeeds. */ }
     }
-    await delay(60_000, undefined, { signal }).catch(() => {})
+    await delay(Math.max(pollInterval(ctx) * 5, 300_000), undefined, { signal }).catch(() => {})
   }
 }
 async function backfillLoop(ctx: SourceContext, signal: AbortSignal): Promise<void> {
@@ -156,7 +159,7 @@ async function backfillLoop(ctx: SourceContext, signal: AbortSignal): Promise<vo
     if (!signal.aborted) ctx.report('history', errors.length
       ? { state: 'error', detail: errors.join('\n') }
       : { state: 'ready', detail: `Configured groups and known direct chats recovered${skipped}`, at: new Date().toISOString() })
-    await delay(60_000, undefined, { signal }).catch(() => {})
+    await delay(pollInterval(ctx), undefined, { signal }).catch(() => {})
   }
 }
 /**
@@ -201,7 +204,12 @@ export async function backfillChat(ctx: SourceContext, chatId: string, direct: b
     if (!followed.has(id) && Date.parse(until) - Date.parse(seen) >= POLL_HORIZON_MS) delete topics[id]
   }
   ctx.state.set(topicsKey, topics)
-  for (const id of Object.keys(topics)) await scan('thread', id)
+  // Quiet topics are skipped: the chat scan above wakes one again when a new message arrives there, while a followed
+  // Thread is scanned regardless, so an open Ticket never misses replies in a topic that went quiet.
+  for (const [id, seen] of Object.entries(topics)) {
+    if (!followed.has(id) && Date.parse(until) - Date.parse(seen) >= TOPIC_ACTIVE_MS) continue
+    await scan('thread', id)
+  }
   ctx.state.set(topicsKey, topics)
 }
 

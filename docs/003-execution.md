@@ -119,6 +119,8 @@ Threads followed only for context still deliver messages, but do not give the Ti
 
 Sources poll subscribed Threads while a live Ticket subscribes, and for two weeks after the later of the last Trigger and the subscribing Tickets' end. Afterwards, messages arrive only through ordinary intake: GitHub notifications or Feishu live events.
 
+Feishu also recovers chat history in rounds that read each configured chat and the topics active in it. A topic counts as active when it had a message in the last two days or a polled Thread follows it; a quieter topic stays known for two weeks but is not read every round, and the next chat round brings it back when a new message arrives there. The round interval is the Feishu Source's `pollSeconds` (three minutes by default), so a larger value costs less API quota and delays replies by up to that interval.
+
 ## Failure and recovery
 
 ### Executor blocked or failed
