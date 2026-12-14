@@ -5,8 +5,9 @@ import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import { AgentModel, installModelSelection, modelSelectionProjectionDefinition, type Agent, type ModelSelection } from '@deepseek-ai/dsh-agent'
 import { buildSessionHeader, checkSessionLog, SessionId } from '@deepseek-ai/dsh-session'
 import { ArraySessionData } from '@deepseek-ai/dsh-session-data'
-import { Session } from '@deepseek-ai/dsh-session-store'
+import SessionStore, { Session } from '@deepseek-ai/dsh-session-store'
 import { ReasoningEffortId } from '@deepseek-ai/dsh-llm'
+import { MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { initializeRoleModel } from '../src/app/role-models.ts'
 const contexts: Context[] = []
 afterEach(async () => { await Promise.all(contexts.splice(0).map(ctx => ctx.fiber.dispose())); vi.restoreAllMocks() })
@@ -16,14 +17,19 @@ async function fixture() {
   const flush = vi.fn(async () => {})
   ctx.reflect.provide('llm', { resolveCallConfig: resolve })
   ctx.reflect.provide('sessionPersistence', { flush })
-  // DSH 0.2.3's system prompt contributes its sections through the session projection registry.
+  // DSH 0.3.0 keeps Session state in the sessionData service, so the fixture mounts a provider first.
+  new MemorySessionDataService(ctx)
+  // The Store registers the kernel states `Session.requestHeader()` reads.
+  await ctx.plugin(SessionStore)
+  // The system prompt contributes its sections through the session projection registry.
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
   const id = SessionId('role-model')
-  const data = new ArraySessionData(checkSessionLog(id, buildSessionHeader(id), [], undefined, 'snapshot'))
+  const data = new ArraySessionData(checkSessionLog(id, buildSessionHeader(id), [], undefined, 'snapshot'), ctx.sessionData)
   const session = Session.fromData(data, { mode: 'create' })
-  // DSH 0.2.3 fixes every step's route from the Agent's own selection, so the fixture keeps the selection it prepared.
-  const model = new AgentModel(() => data.evaluateState(modelSelectionProjectionDefinition), session,
+  const selectionState = await ctx.sessionProjections.register(modelSelectionProjectionDefinition)
+  // Every step's route is fixed from the Agent's own selection, so the fixture keeps the selection it prepared.
+  const model = new AgentModel(selectionState.readerFor(session), session,
     { provider: 'host', model: 'default', reasoningEffort: ReasoningEffortId('high') })
   const agent = { ctx, session, model } as unknown as Agent
   installModelSelection(ctx)
