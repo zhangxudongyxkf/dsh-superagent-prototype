@@ -173,6 +173,8 @@ lib/           tsdown 构建产物，**不要手改**
 - **重试失败的 Ticket 会撞分支**：上一次 prepare 已经建过 `agent/<name>` 分支，重试报 `a branch named 'agent/…' already exists`；先 `git -C <基仓> branch -D` 或删掉残留 worktree 再重试。
 - **`systemd` 的 `EnvironmentFile` 不认 `export`**：`export FOO=bar` 会被静默忽略（journal 里有一行 *Ignoring invalid environment assignment*），写成 `FOO=bar`。
 - **PowerShell 会展开 `$`**：`ssh host "… $HOME …"` 里的 `$HOME` 会被本机替换掉，复杂命令写成 `.sh` 去掉 CR 后 `ssh host "bash -s"` 传。
+- **不要在 agent 的 bash 里直接跑 `scripts/dsh-superagent`**：agent 的 shell 属于 `dsh-zxd.service` 的 cgroup，这样起的 tmux server 也在里面，重启 3083 的 profile 时整组被杀，superagent 跟着一起没（2026-12-14 撞过）。要让它归属自己的单元，用 `systemctl --user {start,restart} dsh-superagent.service`。
+- **lark-cli 的 keysigner 目录丢 `+x` 会让 feishu 起不来**：`~/.local/share/lark-cli/keysigner` 变成 `drw-------` 时，lark-cli 报 `[WARN] local DPoP setup failed … failed to acquire key storage lock`，`scripts/dsh-superagent start` 据此退出 2、systemd 判启动失败。`chmod 700 ~/.local/share/lark-cli/keysigner` 后从 systemd 重启即可。
 - **WSL 系主机没有公网入站能力**（远端同样是 WSL2 内核）：需要回调地址的接入（如 WeLink）做不了；飞书能用是因为走长连接拉取。
 
 ## 11. 不要做
