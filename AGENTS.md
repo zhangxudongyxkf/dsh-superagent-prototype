@@ -143,7 +143,7 @@ lib/           tsdown 构建产物，**不要手改**
 | 项 | 值 |
 | --- | --- |
 | 主机 | `zxd-hmagent`（`hmagent.work:21022`，用户 `zxd`） |
-| DSH | `@deepseek-ai/dsh@0.3.0-rc.1`（`~/.local/opt/dsh-0.3.0-rc.1`，`~/.local/bin/dsh` 软链；`zxd` profile 仍是重启前的 0.2.3-alpha.4 进程） |
+| DSH | `@deepseek-ai/dsh@0.3.0-rc.1`（`~/.local/opt/dsh-0.3.0-rc.1`，`~/.local/bin/dsh` 软链；两个 profile 均已于 2026-12-14 切到该版本） |
 | 服务 | `systemd --user` 单元 `dsh-superagent.service`，`ready`，单实例，`manually_stopped: false`；`Linger=yes` |
 | 仓库副本 | `/home/zxd/src/dsh-superagent-prototype` @ `ca38127`，`origin` = SSH（`github-https` 为回退）；`lib/` 由远端 `pnpm build` 生成 |
 | 状态库 | `/home/zxd/.dsh/state/superagent/orchestrator.sqlite`（40 ticket / 366 trigger / 121 thread，迁移时校验一致） |
