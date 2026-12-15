@@ -87,10 +87,9 @@ export function jobRegistry(owner: (sessionId: string) => FakeAgent | undefined 
 
 /**
  * DSH's subagents as the Executor uses them. `spawn` starts a child of a Session, an agent while it lives; `settle` ends
- * one, whose end wakes its idle parent or steers a running one before a wait for the parent's tree returns. Releasing or
- * interrupting a child settles it; a drain of descendants injects their ends. The catalog lists every child a Session had.
- * DSH also refuses new subagents of a Session whose tree was drained, until that Agent is disposed; the fake keeps the tree
- * open because the Executor drains the tree of a Session whose Agent outlives the stop (see `stopSubagents`).
+ * one, whose end wakes its idle parent or steers a running one before a wait for the parent's tree returns. Interrupting a
+ * child settles it, as DSH releases an interrupted subagent once it is idle. The catalog lists every child a Session had,
+ * and the tree admits new ones after children settle, as a worker's Session outlives the Assignments that stop them.
  */
 export function subagentRuntime(agents: Map<string, FakeAgent>) {
   const children = new Map<string, { parent: string; live: boolean; settled: PromiseWithResolvers<void> }>()
@@ -113,9 +112,6 @@ export function subagentRuntime(agents: Map<string, FakeAgent>) {
     }),
     listDescendants: vi.fn(async (id: string) => [...children].filter(([, child]) => child.parent === id)
       .map(([childId]) => ({ id: childId, parentId: id, depth: 1 }))),
-    drainDescendants: vi.fn(async (parents: readonly { id: string }[]) => {
-      for (const parent of parents) for (const [id, child] of children) if (child.parent === parent.id) settle(id, false)
-    }),
     interrupt: vi.fn((id: string) => { settle(id) }),
   }
   const spawn = (parent: string) => {

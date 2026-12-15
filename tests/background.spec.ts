@@ -6,12 +6,12 @@ import { stopSubagents, untilQuiet } from '../src/executor/background.ts'
 import { jobRegistry } from './fixtures/host.ts'
 
 /** A context with DSH's job registry and subagents, and an idle worker agent with one live subagent, `child-1`. */
-function setup(waitForTreeWork: (agent: Agent) => Promise<boolean>, drainDescendants: () => Promise<void> = async () => {}) {
+function setup(waitForTreeWork: (agent: Agent) => Promise<boolean>) {
   const jobs = jobRegistry()
   const agent = { id: 'worker-t1', status: 'idle', whenIdle: async () => {}, inbox: { nextTurn: [], nextStep: [] }, cancel: vi.fn() } as unknown as
     Agent & { status: string; cancel: ReturnType<typeof vi.fn> }
   const child = { id: 'child-1' } as unknown as Agent
-  const subagents = { waitForTreeWork: vi.fn(waitForTreeWork), listDescendants: async () => [{ id: 'child-1' }], drainDescendants: vi.fn(drainDescendants) }
+  const subagents = { waitForTreeWork: vi.fn(waitForTreeWork), listDescendants: async () => [{ id: 'child-1' }], interrupt: vi.fn() }
   const services: Record<string, unknown> = { jobs: jobs.service, subagents }
   const children = new Map<string, Agent>([[agent.id, agent], [child.id, child]])
   const ctx = { get: (name: string) => services[name], agents: { get: (id: string) => children.get(id) } } as unknown as Context
@@ -64,8 +64,8 @@ it('joins a worker\'s subagents once for the looks that wait on them, as DSH can
   expect(subagents.waitForTreeWork).toHaveBeenCalledTimes(1)
 })
 
-it('gives up a release of subagents that does not end within 10 seconds, and cancels the turn their ends woke', async () => {
-  const { ctx, agent } = setup(async () => false, () => new Promise(() => {}))
+it('interrupts its subagents, gives up their stop after 10 seconds, and cancels the turn their ends woke', async () => {
+  const { ctx, agent, subagents } = setup(() => new Promise(() => {}))
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   try {
     let stopped = false
@@ -75,5 +75,6 @@ it('gives up a release of subagents that does not end within 10 seconds, and can
     await vi.advanceTimersByTimeAsync(1)
     await stopping
   } finally { vi.useRealTimers() }
+  expect(subagents.interrupt).toHaveBeenCalledWith('child-1', agent)
   expect(agent.cancel).toHaveBeenCalledWith({ kind: 'user' }, { keepInbox: false })
 })

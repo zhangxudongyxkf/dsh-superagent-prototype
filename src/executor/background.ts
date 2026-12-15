@@ -13,15 +13,15 @@ interface Jobs {
   kill(id: string, caller: string, reason?: string): unknown
   readonly events: { subscribe(filter: { owner: string }, listener: (event: { type: string }) => void): () => void }
 }
-/** What the Executor uses of DSH's subagents: joining a worker's subagents that work, its descendants, and releasing them. */
+/** What the Executor uses of DSH's subagents: joining a worker's subagents that work, its descendants, and stopping them. */
 interface Subagents {
   waitForTreeWork(root: Agent): Promise<boolean>
   listDescendants(rootSessionId: string, signal?: AbortSignal): Promise<readonly { id: string }[]>
-  drainDescendants(parents: readonly Agent[]): Promise<void>
+  interrupt(targetSessionId: SessionId, authority: Agent): void
 }
 /** How long a stop waits for a killed job to end, collecting its end so the worker is not woken to hear of it. */
 const KILL_WAIT_MS = 10_000
-/** How long a release of subagents may take; it can hold up a shutdown, so DSH's own callers bound it too. */
+/** How long stopping a worker's subagents may take; it can hold up a shutdown, so DSH's own callers bound it too. */
 const DRAIN_LIMIT_MS = 10_000
 /** How long one wait that collects a job's end runs; one that ends with the job running is followed by the next. */
 const COLLECT_WAIT_MS = 10 * 60_000
@@ -134,19 +134,24 @@ export async function collectJob(ctx: Context, sessionId: string, job: { id: str
 }
 
 /**
- * Release the worker's live subagents, for a bounded time. DSH delivers each one's end to the worker before the release
- * returns, which wakes it, so the worker's turn is cancelled after, keeping its inbox when `keepInbox`, and the stop ends
- * with that turn. Its Session still admits subagents.
+ * Stop the worker's live subagents, for a bounded time. An interrupted subagent ends its turn, and DSH releases it once it
+ * is idle without waiting input, delivering its end to the worker first, which wakes it: the wait for the tree returns once
+ * they are gone, and the worker's turn is cancelled after, keeping its inbox when `keepInbox`. Its Session still admits
+ * subagents, so a later Assignment of the same worker may start new ones.
  */
 export async function stopSubagents(ctx: Context, agent: Agent, keepInbox = false): Promise<void> {
   const subagents = subagentsOf(ctx)
   if (!subagents) return
   // The catalog lists every subagent the Session had; one that ended has no agent.
-  const live = (await subagents.listDescendants(agent.id)).map(child => child.id).filter(id => ctx.agents.get(id as SessionId))
+  const live = (await subagents.listDescendants(agent.id)).map(child => ctx.agents.get(child.id as SessionId))
+    .filter((child): child is Agent => child !== undefined)
   if (!live.length) return
-  // DSH releases a subagent tree only as a whole: a drain closes its admission until that Agent is disposed, so a worker
-  // keeps its Session but admits no further subagents after a stop that found some running.
-  try { await until(subagents.drainDescendants([agent]), undefined, DRAIN_LIMIT_MS) }
+  try {
+    // Interrupting rather than draining the tree: a drain would close the Session's admission until its Agent is disposed,
+    // which is not before it ends, and the worker outlives its Assignments.
+    for (const child of live) subagents.interrupt(child.id as SessionId, agent)
+    await until(subagents.waitForTreeWork(agent), undefined, DRAIN_LIMIT_MS)
+  }
   finally {
     if (agent.status !== 'idle') cancelled.add(agent)
     agent.cancel({ kind: 'user' }, { keepInbox })
@@ -155,7 +160,7 @@ export async function stopSubagents(ctx: Context, agent: Agent, keepInbox = fals
 }
 
 /**
- * Stop what a worker runs in the background once its Assignment ends: kill its shell jobs and release its subagents (see
+ * Stop what a worker runs in the background once its Assignment ends: kill its shell jobs and stop its subagents (see
  * `stopSubagents`). A Session not loaded has no subagent at work. One failure stops nothing else.
  */
 export async function stopBackground(ctx: Context, sessionId: string, reason: string, keepInbox = false): Promise<void> {
